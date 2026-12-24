@@ -1,0 +1,107 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import type { ColumnDef } from '@tanstack/react-table';
+import { format } from 'date-fns';
+import { Plus, Workflow } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Can, DataTable, FilterSelect, KpiCard, PageHeader, StatusBadge } from '@/components/common';
+import { RULE_CATEGORIES } from '@/lib/constants';
+import { fmtDate } from '@/lib/format';
+import type { Rule } from '@/types/domain';
+import { useActiveRules, useAllRules } from '../api';
+import { OUTCOME_LABEL, conditionText } from '../utils';
+
+const catLabel = (c: string) => RULE_CATEGORIES.find((x) => x.value === c)?.label ?? c;
+
+function useColumns() {
+  return useMemo<ColumnDef<Rule, unknown>[]>(() => [
+    { accessorKey: 'name', header: 'Rule', cell: ({ row: { original: r } }) => <Link to={`/rules/${r.id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}><p className="font-medium">{r.name}</p><p className="font-mono text-[11px] text-muted-foreground">{r.id} · {r.type}</p></Link> },
+    { accessorKey: 'category', header: 'Category', cell: ({ getValue }) => catLabel(getValue() as string) },
+    { id: 'condition', accessorFn: conditionText, header: 'Condition', enableSorting: false, cell: ({ getValue }) => <code className="line-clamp-2 max-w-xs text-xs">{getValue() as string}</code> },
+    { accessorKey: 'outcome', header: 'Outcome', cell: ({ getValue }) => <StatusBadge status={getValue() === 'HARD_STOP' ? 'HARD_STOP' : getValue() === 'WARNING' ? 'WARNING' : 'INFO'} label={OUTCOME_LABEL[getValue() as string]} /> },
+    { accessorKey: 'scope', header: 'Scope', cell: ({ getValue }) => <Badge tone="outline">{getValue() as string}</Badge> },
+    { accessorKey: 'version', header: 'Ver.', cell: ({ getValue }) => `v${getValue()}`, meta: { className: 'tabular' } },
+    { accessorKey: 'effectiveFrom', header: 'Effective', cell: ({ row: { original: r } }) => <span className="text-xs">{fmtDate(r.effectiveFrom)}{r.effectiveTo ? ` – ${fmtDate(r.effectiveTo)}` : ''}</span> },
+    { accessorKey: 'status', header: 'Status', cell: ({ getValue }) => <StatusBadge status={getValue() as string} /> },
+  ], []);
+}
+
+export function RulesPage() {
+  const nav = useNavigate();
+  const q = useAllRules();
+  const [category, setCategory] = useState('');
+  const [status, setStatus] = useState('');
+  const columns = useColumns();
+  const rows = useMemo(() => (q.data ?? []).filter((r) => (!category || r.category === category) && (!status || r.status === status)), [q.data, category, status]);
+  const n = (s: string) => (q.data ?? []).filter((r) => r.status === s).length;
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Business rules"
+        description="Configure, simulate and approve rules. Rules are executed only by the backend rule engine — never in the browser."
+        icon={<Workflow />}
+        sources={['rules.all']}
+        actions={<Can permission="rules:write"><Button asChild><Link to="/rules/new"><Plus /> New rule</Link></Button></Can>}
+      />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <KpiCard label="Active" value={n('ACTIVE')} tone="success" loading={q.isLoading} error={q.isError} />
+        <KpiCard label="Scheduled" value={n('SCHEDULED')} tone="primary" loading={q.isLoading} error={q.isError} />
+        <KpiCard label="Approved" value={n('APPROVED')} tone="cyan" loading={q.isLoading} error={q.isError} />
+        <KpiCard label="Simulated" value={n('SIMULATED')} tone="warning" loading={q.isLoading} error={q.isError} />
+        <KpiCard label="Drafts" value={n('DRAFT')} loading={q.isLoading} error={q.isError} />
+      </div>
+      <Tabs defaultValue="catalog">
+        <TabsList variant="line">
+          <TabsTrigger value="catalog">Rule catalogue</TabsTrigger>
+          <TabsTrigger value="active">In force on a date</TabsTrigger>
+        </TabsList>
+        <TabsContent value="catalog">
+          <DataTable
+            columns={columns}
+            data={rows}
+            loading={q.isLoading}
+            error={q.error}
+            onRetry={() => q.refetch()}
+            getRowId={(r) => r.id}
+            onRowClick={(r) => nav(`/rules/${r.id}`)}
+            searchable
+            searchPlaceholder="Search rules…"
+            exportName="business-rules"
+            caption="Business rules"
+            toolbar={
+              <>
+                <FilterSelect label="Category" value={category} onChange={setCategory} options={RULE_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))} />
+                <FilterSelect label="Status" value={status} onChange={setStatus} options={['DRAFT', 'SIMULATED', 'APPROVED', 'SCHEDULED', 'ACTIVE', 'RETIRED'].map((s) => ({ value: s, label: s }))} />
+              </>
+            }
+          />
+        </TabsContent>
+        <TabsContent value="active"><ActiveOnDate /></TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function ActiveOnDate() {
+  const nav = useNavigate();
+  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const q = useActiveRules(date);
+  const columns = useColumns();
+  return (
+    <DataTable
+      columns={columns}
+      data={q.data}
+      loading={q.isLoading}
+      error={q.error}
+      onRetry={() => q.refetch()}
+      getRowId={(r) => r.id}
+      onRowClick={(r) => nav(`/rules/${r.id}`)}
+      caption={`Rules in force on ${date}`}
+      toolbar={<label className="flex items-center gap-2 text-sm"><span className="text-muted-foreground">In force on</span><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-9 w-40" /></label>}
+    />
+  );
+}

@@ -1,0 +1,21 @@
+import { useApiItem, useApiList, useApiMutation } from '@/lib/api/hooks';
+import type { AppUser, AuditEvent, LegalHold, NotificationLog, NotificationTemplate, OrgSettings, PrivacyRequest, RetentionPolicy, RoleDef } from '@/types/domain';
+
+export const useUsers = () => useApiList<AppUser>(['admin', 'users'], 'admin.users');
+export const useRoles = () => useApiList<RoleDef>(['admin', 'roles'], 'admin.roles');
+export const useUpdateUser = () => useApiMutation('admin.updateUser', { invalidate: [['admin']], success: 'User updated' });
+export const useInviteUser = () => useApiMutation('admin.inviteUser', { invalidate: [['admin']], success: 'User provisioned — they can sign in with Microsoft' });
+export const useUpdateRole = () => useApiMutation('admin.updateRole', { invalidate: [['admin', 'roles']], success: 'Role permissions saved' });
+export const useOrgSettings = () => useApiItem<OrgSettings>(['admin', 'settings'], 'admin.settings');
+export const useSaveSettings = () => useApiMutation('admin.updateSettings', { invalidate: [['admin', 'settings']], success: 'Organization settings saved' });
+export const useTemplates = () => useApiList<NotificationTemplate>(['admin', 'templates'], 'admin.templates');
+export const useSaveTemplate = () => useApiMutation('admin.updateTemplate', { invalidate: [['admin', 'templates']], success: 'Template saved' });
+export const usePreviewTemplate = () => useApiMutation<{ subject?: string; body: string }>('admin.previewTemplate');
+export const useNotificationLog = () => useApiList<NotificationLog>(['admin', 'notification-log'], 'admin.notificationLog');
+export const useRetryNotification = () => useApiMutation('admin.retryNotification', { invalidate: [['admin', 'notification-log']], success: 'Retry queued' });
+export const useAudit = (from: string, to: string) => useApiList<AuditEvent>(['audit', from, to], 'audit.search', { query: { from, to } });
+export const useRetention = () => useApiList<RetentionPolicy>(['privacy', 'retention'], 'privacy.retention');
+export const useHolds = () => useApiList<LegalHold>(['privacy', 'holds'], 'privacy.holds');
+export const useCreateHold = () => useApiMutation('privacy.createHold', { invalidate: [['privacy']], success: 'Legal hold placed' });
+export const usePrivacyRequests = () => useApiList<PrivacyRequest>(['privacy', 'requests'], 'privacy.requests');
+export const useUpdatePrivacyRequest = () => useApiMutation('privacy.updateRequest', { invalidate: [['privacy']], success: 'Request updated' });

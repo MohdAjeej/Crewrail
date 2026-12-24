@@ -1,0 +1,218 @@
+import { useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { addDays, format, subDays } from 'date-fns';
+import { ArrowLeft, CalendarClock, FlaskConical, Pencil, ShieldCheck } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input, NativeSelect } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Can, ConfirmDialog, DescriptionList, EmptyState, ErrorState, Field, KpiCard, MockBadge, PageHeader, QueryState, StatusBadge, TableSkeleton, Timeline } from '@/components/common';
+import { BarViz, STATUS, VizCard } from '@/components/charts';
+import { useAudit } from '@/features/admin/api';
+import { useAuthStore } from '@/lib/auth/store';
+import { RULE_CATEGORIES } from '@/lib/constants';
+import { fmtDate, fmtDateTime, fmtNumber, isoToLocalInput, localInputToIso } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import type { Rule, RuleSimulation } from '@/types/domain';
+import { useApproveRule, useRule, useRuleVersions, useScheduleRule, useSimulateRule } from '../api';
+import { Lifecycle } from '../components/Lifecycle';
+import { OP_LABEL, OUTCOME_LABEL, conditionText } from '../utils';
+
+export function RuleDetailPage() {
+  const { id = '' } = useParams();
+  const q = useRule(id);
+  const me = useAuthStore((s) => s.user?.actorId);
+  const [sim, setSim] = useState<RuleSimulation | null>(null);
+  const [confirm, setConfirm] = useState<'approve' | 'schedule' | null>(null);
+  const [activateAt, setActivateAt] = useState(() => isoToLocalInput(addDays(new Date(), 1).toISOString()));
+  const [simRange, setSimRange] = useState({ from: format(subDays(new Date(), 30), 'yyyy-MM-dd'), to: format(subDays(new Date(), 1), 'yyyy-MM-dd') });
+  const simulate = useSimulateRule();
+  const approve = useApproveRule();
+  const schedule = useScheduleRule();
+
+  if (q.isLoading) return <TableSkeleton rows={8} cols={3} />;
+  if (q.isError || !q.data) return <ErrorState error={q.error ?? new Error('Rule not found')} onRetry={() => q.refetch()} />;
+  const r = q.data;
+  const editable = ['DRAFT', 'SIMULATED'].includes(r.status);
+  const ownRule = !!me && r.createdBy === me;
+
+  return (
+    <div className="space-y-5">
+      <Button asChild variant="ghost" size="sm" className="-ml-2"><Link to="/rules"><ArrowLeft /> Business rules</Link></Button>
+      <PageHeader
+        title={r.name}
+        description={`${r.id} · ${r.type} · v${r.version}`}
+        sources={['rules.get']}
+        meta={<StatusBadge status={r.status} />}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {editable && <Can permission="rules:write"><Button asChild variant="outline"><Link to={`/rules/${r.id}/edit`}><Pencil /> Edit draft</Link></Button></Can>}
+            {r.status === 'SIMULATED' && <Can permission="rules:approve"><Button onClick={() => setConfirm('approve')} disabled={ownRule} title={ownRule ? 'Segregation of duties: you authored this rule' : undefined}><ShieldCheck /> Approve</Button></Can>}
+            {r.status === 'APPROVED' && <Can permission="rules:approve"><Button onClick={() => setConfirm('schedule')}><CalendarClock /> Schedule activation</Button></Can>}
+          </div>
+        }
+      />
+      <Card><CardContent className="p-4"><Lifecycle status={r.status} /></CardContent></Card>
+      {ownRule && r.status === 'SIMULATED' && <p className="text-sm text-muted-foreground">You authored this rule. Approval must be given by another rules approver (segregation of duties is enforced by the backend).</p>}
+
+      <Tabs defaultValue="overview">
+        <TabsList variant="line">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="simulate">Simulation</TabsTrigger>
+          <TabsTrigger value="versions">Versions & diff</TabsTrigger>
+          <TabsTrigger value="audit">Audit</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview" className="grid gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader><CardTitle>Rule</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="rounded-lg bg-muted/60 p-3 font-mono text-sm"><b>IF</b> {conditionText(r)} <b>THEN</b> {OUTCOME_LABEL[r.outcome]}</div>
+              <DescriptionList items={[
+                { label: 'Category', value: RULE_CATEGORIES.find((c) => c.value === r.category)?.label ?? r.category },
+                { label: 'Scope', value: <Badge tone="outline">{r.scope}</Badge> },
+                { label: 'Outcome', value: OUTCOME_LABEL[r.outcome] },
+                { label: 'Priority', value: r.priority },
+                { label: 'Effective', value: `${fmtDate(r.effectiveFrom)}${r.effectiveTo ? ` – ${fmtDate(r.effectiveTo)}` : ' onward'}` },
+                { label: 'Version', value: `v${r.version}` },
+              ]} />
+              {r.description && <p className="text-sm text-muted-foreground">{r.description}</p>}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Governance</CardTitle></CardHeader>
+            <CardContent>
+              <DescriptionList columns={1} items={[
+                { label: 'Created by', value: `${r.createdBy ?? '—'} · ${fmtDateTime(r.createdAt)}` },
+                { label: 'Approved by', value: r.approvedBy ? `${r.approvedBy} · ${fmtDateTime(r.approvedAt)}` : 'Not approved' },
+                { label: 'Condition payload', value: <code className="text-xs">{JSON.stringify(r.condition)}</code> },
+              ]} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="simulate" className="space-y-4">
+          <Card>
+            <CardContent className="flex flex-wrap items-end gap-3 p-4">
+              <Field label="From" htmlFor="sim-from"><Input id="sim-from" type="date" value={simRange.from} onChange={(e) => setSimRange((s) => ({ ...s, from: e.target.value }))} /></Field>
+              <Field label="To" htmlFor="sim-to"><Input id="sim-to" type="date" value={simRange.to} onChange={(e) => setSimRange((s) => ({ ...s, to: e.target.value }))} /></Field>
+              <Can permission="rules:simulate">
+                <Button disabled={simRange.to < simRange.from || r.status === 'ACTIVE' || r.status === 'RETIRED'} loading={simulate.isPending} onClick={async () => setSim(await simulate.mutateAsync({ params: { id: r.id }, body: simRange }))}><FlaskConical /> Run simulation</Button>
+              </Can>
+              <MockBadge sources={['rules.simulate']} />
+              <p className="basis-full text-xs text-muted-foreground">The backend replays historical assignments against this rule version. Nothing is changed.</p>
+            </CardContent>
+          </Card>
+          {sim ? <SimulationResults sim={sim} /> : <EmptyState icon={<FlaskConical />} title="No simulation run yet" description="Choose a historical period and run a simulation." />}
+        </TabsContent>
+
+        <TabsContent value="versions"><Versions rule={r} /></TabsContent>
+        <TabsContent value="audit"><RuleAudit id={r.id} /></TabsContent>
+      </Tabs>
+
+      <ConfirmDialog open={confirm === 'approve'} onOpenChange={(o) => !o && setConfirm(null)} title={`Approve ${r.name} v${r.version}?`} description="Approval is recorded with your identity. The backend enforces segregation of duties." confirmLabel="Approve rule" requireReason loading={approve.isPending}
+        onConfirm={async ({ reason }) => { await approve.mutateAsync({ params: { id: r.id }, body: { note: reason } }); setConfirm(null); }} />
+      <ConfirmDialog open={confirm === 'schedule'} onOpenChange={(o) => !o && setConfirm(null)} title="Schedule activation" description="The rule engine starts applying this rule at the chosen time." confirmLabel="Schedule" loading={schedule.isPending}
+        onConfirm={async () => { await schedule.mutateAsync({ params: { id: r.id }, body: { activateAt: localInputToIso(activateAt) } }); setConfirm(null); }}>
+        <Field label="Activate at" htmlFor="act-at"><Input id="act-at" type="datetime-local" value={activateAt} onChange={(e) => setActivateAt(e.target.value)} /></Field>
+      </ConfirmDialog>
+    </div>
+  );
+}
+
+function SimulationResults({ sim }: { sim: RuleSimulation }) {
+  const delta = sim.violationsAfter - sim.violationsBefore;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <KpiCard label="Assignments evaluated" value={fmtNumber(sim.evaluatedAssignments)} />
+        <KpiCard label="Employees affected" value={fmtNumber(sim.affectedEmployees)} tone="primary" />
+        <KpiCard label="Violations before" value={fmtNumber(sim.violationsBefore)} />
+        <KpiCard label="Violations after" value={fmtNumber(sim.violationsAfter)} tone={delta > 0 ? 'warning' : 'success'} footer={`${delta >= 0 ? '+' : ''}${delta} vs current rules`} />
+        <KpiCard label="Hard stops after" value={fmtNumber(sim.hardStopsAfter)} tone={sim.hardStopsAfter ? 'danger' : 'success'} />
+      </div>
+      <VizCard title="Violations per day" description={`${fmtDate(sim.from)} – ${fmtDate(sim.to)}`} data={sim.byDay} x="date" series={[{ key: 'before', label: 'Current rules' }, { key: 'after', label: 'With this rule' }]}>
+        <BarViz data={sim.byDay} x="date" series={[{ key: 'before', label: 'Current rules' }, { key: 'after', label: 'With this rule', color: delta > 0 ? STATUS.warning : undefined }]} />
+      </VizCard>
+      <Card>
+        <CardHeader><CardTitle>Sample impacts</CardTitle><CardDescription>Examples returned by the simulator.</CardDescription></CardHeader>
+        <CardContent>
+          {!sim.samples.length ? <p className="text-sm text-muted-foreground">No samples.</p> : (
+            <Table>
+              <TableHeader><TableRow><TableHead>Employee</TableHead><TableHead>Assignment</TableHead><TableHead>Before</TableHead><TableHead>After</TableHead></TableRow></TableHeader>
+              <TableBody>{sim.samples.map((s, i) => <TableRow key={i}><TableCell className="font-medium">{s.employeeName}</TableCell><TableCell>{s.assignment}</TableCell><TableCell>{s.before}</TableCell><TableCell className="font-medium">{s.after}</TableCell></TableRow>)}</TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function Versions({ rule }: { rule: Rule }) {
+  const q = useRuleVersions(rule.id);
+  const [a, setA] = useState<number | null>(null);
+  const [b, setB] = useState<number | null>(null);
+  const versions = useMemo(() => [...(q.data ?? [])].sort((x, y) => y.version - x.version), [q.data]);
+  const left = versions.find((v) => v.version === (a ?? versions[1]?.version));
+  const right = versions.find((v) => v.version === (b ?? versions[0]?.version));
+  if (q.isLoading) return <TableSkeleton rows={4} cols={3} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  if (!versions.length) return <EmptyState title="No versions" compact />;
+  const rows: [string, (r: Rule) => string][] = [
+    ['Condition', (r) => r.conditions.map((c) => `${c.field} ${OP_LABEL[c.operator] ?? c.operator} ${c.threshold}`).join(' AND ')],
+    ['Outcome', (r) => OUTCOME_LABEL[r.outcome]],
+    ['Scope', (r) => r.scope],
+    ['Priority', (r) => String(r.priority)],
+    ['Effective from', (r) => r.effectiveFrom],
+    ['Effective to', (r) => r.effectiveTo ?? '—'],
+    ['Status', (r) => r.status],
+  ];
+  return (
+    <Card>
+      <CardHeader className="flex-row flex-wrap items-end gap-3 space-y-0">
+        <div className="mr-auto"><CardTitle>Compare versions</CardTitle><CardDescription>{versions.length} version(s)</CardDescription></div>
+        <NativeSelect aria-label="Left version" className="w-28" value={left?.version ?? ''} onChange={(e) => setA(Number(e.target.value))}>{versions.map((v) => <option key={v.version} value={v.version}>v{v.version}</option>)}</NativeSelect>
+        <span className="pb-2 text-muted-foreground">→</span>
+        <NativeSelect aria-label="Right version" className="w-28" value={right?.version ?? ''} onChange={(e) => setB(Number(e.target.value))}>{versions.map((v) => <option key={v.version} value={v.version}>v{v.version}</option>)}</NativeSelect>
+      </CardHeader>
+      <CardContent>
+        {left && right ? (
+          <Table>
+            <TableHeader><TableRow><TableHead className="w-40">Field</TableHead><TableHead>v{left.version}</TableHead><TableHead>v{right.version}</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {rows.map(([label, get]) => {
+                const changed = get(left) !== get(right);
+                return (
+                  <TableRow key={label} className={cn(changed && 'bg-warning/5')}>
+                    <TableCell className="font-medium">{label}{changed && <Badge tone="warning" className="ml-2">changed</Badge>}</TableCell>
+                    <TableCell className={cn('font-mono text-xs', changed && 'text-destructive line-through')}>{get(left)}</TableCell>
+                    <TableCell className={cn('font-mono text-xs', changed && 'font-semibold text-success')}>{get(right)}</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        ) : <p className="text-sm text-muted-foreground">Only one version exists.</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+function RuleAudit({ id }: { id: string }) {
+  const from = useMemo(() => subDays(new Date(), 365).toISOString(), []);
+  const to = useMemo(() => new Date().toISOString(), []);
+  const q = useAudit(from, to);
+  const scoped = useMemo(() => ({ ...q, data: q.data?.filter((e) => e.entityId === id) }), [q, id]);
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center gap-2 space-y-0"><CardTitle>Audit trail</CardTitle><MockBadge sources={['audit.search']} /></CardHeader>
+      <CardContent>
+        <QueryState query={scoped} isEmpty={(d) => !d.length} empty={<EmptyState title="No audit events for this rule" compact />}>
+          {(rows) => <Timeline items={rows.map((e) => ({ id: e.id, title: e.eventType.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()), time: fmtDateTime(e.at), body: <span className="text-xs text-muted-foreground">{[e.actor, e.ruleVersion, e.approver && `approver ${e.approver}`, e.explanation].filter(Boolean).join(' · ')}</span> }))} />}
+        </QueryState>
+      </CardContent>
+    </Card>
+  );
+}
