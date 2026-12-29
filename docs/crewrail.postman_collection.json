@@ -1,0 +1,1013 @@
+{
+  "info": {
+    "_postman_id": "a7f3c8e2-4b1d-4e9a-9c2f-1d5e8a3b6f01",
+    "name": "Crew Rail API",
+    "description": "Complete Postman collection for Crew Rail controllers with Role-Based Auth (DEV & Microsoft Entra ID).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{authToken}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://86.48.20.60:8090", "type": "string" },
+    { "key": "localUrl", "value": "http://localhost:8082", "type": "string" },
+    { "key": "authToken", "value": "", "type": "string" },
+    { "key": "employeeId", "value": "", "type": "string" },
+    { "key": "terminalId", "value": "", "type": "string" },
+    { "key": "boardId", "value": "", "type": "string" },
+    { "key": "ruleId", "value": "", "type": "string" },
+    { "key": "vacancyId", "value": "", "type": "string" },
+    { "key": "callId", "value": "", "type": "string" },
+    { "key": "attemptId", "value": "00000000-0000-0000-0000-000000000001", "type": "string" },
+    { "key": "overrideId", "value": "00000000-0000-0000-0000-000000000002", "type": "string" },
+    { "key": "leaveId", "value": "00000000-0000-0000-0000-000000000003", "type": "string" },
+    { "key": "cycleId", "value": "", "type": "string" },
+    { "key": "vacationRunId", "value": "", "type": "string" },
+    { "key": "noticeId", "value": "00000000-0000-0000-0000-000000000004", "type": "string" },
+    { "key": "jobId", "value": "00000000-0000-0000-0000-000000000005", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Dev Login - System Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.accessToken) { pm.collectionVariables.set('authToken', body.accessToken); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin@ontc.ca\",\n  \"name\": \"ONTC System Admin\",\n  \"roles\": [\"ADMIN\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/auth/dev-login",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "auth", "dev-login"]
+            }
+          }
+        },
+        {
+          "name": "Dev Login - Dispatcher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.accessToken) { pm.collectionVariables.set('authToken', body.accessToken); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"dispatcher@ontc.ca\",\n  \"name\": \"ONTC Dispatcher\",\n  \"roles\": [\"DISPATCHER\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/auth/dev-login",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "auth", "dev-login"]
+            }
+          }
+        },
+        {
+          "name": "Dev Login - Scheduler",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.accessToken) { pm.collectionVariables.set('authToken', body.accessToken); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"scheduler@ontc.ca\",\n  \"name\": \"ONTC Scheduler\",\n  \"roles\": [\"SCHEDULER\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/auth/dev-login",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "auth", "dev-login"]
+            }
+          }
+        },
+        {
+          "name": "Dev Login - Supervisor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.accessToken) { pm.collectionVariables.set('authToken', body.accessToken); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"supervisor@ontc.ca\",\n  \"name\": \"ONTC Supervisor\",\n  \"roles\": [\"SUPERVISOR\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/auth/dev-login",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "auth", "dev-login"]
+            }
+          }
+        },
+        {
+          "name": "Dev Login - Manager",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.accessToken) { pm.collectionVariables.set('authToken', body.accessToken); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"manager@ontc.ca\",\n  \"name\": \"ONTC Manager\",\n  \"roles\": [\"MANAGER\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/auth/dev-login",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "auth", "dev-login"]
+            }
+          }
+        },
+        {
+          "name": "Dev Login - Railway Employee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.accessToken) { pm.collectionVariables.set('authToken', body.accessToken); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"employee@ontc.ca\",\n  \"name\": \"ONTC Employee\",\n  \"roles\": [\"EMPLOYEE\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/auth/dev-login",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "auth", "dev-login"]
+            }
+          }
+        },
+        {
+          "name": "Get My Profile & Dashboards",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "List All Roles & Dashboards",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/auth/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "auth", "roles"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employees",
+      "item": [
+        {
+          "name": "Create Employee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('employeeId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"EMP-001\",\n  \"name\": \"John Doe\",\n  \"craft\": \"Engineer\",\n  \"seniorityDate\": \"2020-05-15\",\n  \"seniorityRank\": 12,\n  \"qualifications\": [\"LOCO_ENG\", \"AIR_BRAKE\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees"]
+            }
+          }
+        },
+        {
+          "name": "Get All Employees",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees"]
+            }
+          }
+        },
+        {
+          "name": "Get Employee By ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Employee Seniority",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seniorityDate\": \"2019-03-01\",\n  \"seniorityRank\": 5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/seniority",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "seniority"]
+            }
+          }
+        },
+        {
+          "name": "Update Employee Qualifications",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"qualifications\": [\"LOCO_ENG\", \"AIR_BRAKE\", \"YARD_FOREMAN\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/qualifications",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "qualifications"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Org",
+      "item": [
+        {
+          "name": "Create Terminal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('terminalId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"NB\",\n  \"name\": \"North Bay\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/terminals",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "terminals"]
+            }
+          }
+        },
+        {
+          "name": "Get Terminals",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/terminals",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "terminals"]
+            }
+          }
+        },
+        {
+          "name": "Create Board",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('boardId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"North Bay Spareboard\",\n  \"terminalId\": \"{{terminalId}}\",\n  \"ordering\": \"FIFO\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/boards",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "boards"]
+            }
+          }
+        },
+        {
+          "name": "Get Board By ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/boards/{{boardId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "boards", "{{boardId}}"]
+            }
+          }
+        },
+        {
+          "name": "Add Board Member",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/v1/boards/{{boardId}}/members/{{employeeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "boards", "{{boardId}}", "members", "{{employeeId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit",
+      "item": [
+        {
+          "name": "Search Audit Events",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/audit?from=2026-01-01T00:00:00Z&to=2027-01-01T00:00:00Z",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "audit"],
+              "query": [
+                { "key": "from", "value": "2026-01-01T00:00:00Z" },
+                { "key": "to", "value": "2027-01-01T00:00:00Z" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duty & Rest",
+      "item": [
+        {
+          "name": "Record Time",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"{{employeeId}}\",\n  \"onDuty\": \"2026-12-24T06:00:00Z\",\n  \"offDuty\": \"2026-12-24T14:00:00Z\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/time-records",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "time-records"]
+            }
+          }
+        },
+        {
+          "name": "Get Duty/Rest Status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/employees/{{employeeId}}/duty-rest",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "employees", "{{employeeId}}", "duty-rest"]
+            }
+          }
+        },
+        {
+          "name": "Get Duty/Rest Projection",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/employees/{{employeeId}}/duty-rest/projection?start=2026-12-24T15:00:00Z&minutes=480",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "employees", "{{employeeId}}", "duty-rest", "projection"],
+              "query": [
+                { "key": "start", "value": "2026-12-24T15:00:00Z" },
+                { "key": "minutes", "value": "480" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rules",
+      "item": [
+        {
+          "name": "Draft Rule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('ruleId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"MAX_DUTY\",\n  \"scope\": \"GLOBAL\",\n  \"condition\": { \"maxHours\": 12 },\n  \"outcome\": \"HARD_STOP\",\n  \"effectiveFrom\": \"2026-01-01\",\n  \"effectiveTo\": \"2027-12-31\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/rules",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "rules"]
+            }
+          }
+        },
+        {
+          "name": "Simulate Rule",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"2026-12-01\",\n  \"to\": \"2026-12-31\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/rules/{{ruleId}}/simulate",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "rules", "{{ruleId}}", "simulate"]
+            }
+          }
+        },
+        {
+          "name": "Approve Rule",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/rules/{{ruleId}}/approve",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "rules", "{{ruleId}}", "approve"]
+            }
+          }
+        },
+        {
+          "name": "Get Active Rules",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/rules?date=2026-12-24",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "rules"],
+              "query": [{ "key": "date", "value": "2026-12-24" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vacancies",
+      "item": [
+        {
+          "name": "Create Vacancy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('vacancyId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobId\": \"{{jobId}}\",\n  \"boardId\": \"{{boardId}}\",\n  \"startAt\": \"2026-12-24T16:00:00Z\",\n  \"expectedMinutes\": 480,\n  \"requiredQualifications\": [\"LOCO_ENG\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/vacancies",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "vacancies"]
+            }
+          }
+        },
+        {
+          "name": "Get Open Vacancies",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/vacancies",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "vacancies"]
+            }
+          }
+        },
+        {
+          "name": "Get Eligible Crew",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/vacancies/{{vacancyId}}/eligible-crew",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "vacancies", "{{vacancyId}}", "eligible-crew"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Calling",
+      "item": [
+        {
+          "name": "Start Call",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('callId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "call-key-001" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vacancyId\": \"{{vacancyId}}\",\n  \"mode\": \"AUTO\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/calls",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "calls"]
+            }
+          }
+        },
+        {
+          "name": "Get Call",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/calls/{{callId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "calls", "{{callId}}"]
+            }
+          }
+        },
+        {
+          "name": "Record Attempt Outcome",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"ACCEPTED\",\n  \"note\": \"Accepted via phone\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/calls/{{callId}}/attempts/{{attemptId}}/outcome",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "calls", "{{callId}}", "attempts", "{{attemptId}}", "outcome"]
+            }
+          }
+        },
+        {
+          "name": "Request Override",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"{{employeeId}}\",\n  \"reasonCode\": \"EMERGENCY\",\n  \"note\": \"Urgent train coverage\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/calls/{{callId}}/override",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "calls", "{{callId}}", "override"]
+            }
+          }
+        },
+        {
+          "name": "Approve Override",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/calls/overrides/{{overrideId}}/approve",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "calls", "overrides", "{{overrideId}}", "approve"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leave",
+      "item": [
+        {
+          "name": "Get Pending Leave Requests",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/leave-requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "leave-requests"]
+            }
+          }
+        },
+        {
+          "name": "Decide Leave Request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approved\": true,\n  \"note\": \"Approved\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/leave-requests/{{leaveId}}/decision",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "leave-requests", "{{leaveId}}", "decision"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bidding",
+      "item": [
+        {
+          "name": "Open Bid Cycle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('cycleId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobIds\": [\"{{jobId}}\"],\n  \"opens\": \"2026-12-24T00:00:00Z\",\n  \"closes\": \"2026-12-31T23:59:59Z\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/bid-cycles",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "bid-cycles"]
+            }
+          }
+        },
+        {
+          "name": "Preview Bid Awards",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/bid-cycles/{{cycleId}}/award-preview",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "bid-cycles", "{{cycleId}}", "award-preview"]
+            }
+          }
+        },
+        {
+          "name": "Publish Bid Awards",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/bid-cycles/{{cycleId}}/publish",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "bid-cycles", "{{cycleId}}", "publish"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vacation",
+      "item": [
+        {
+          "name": "Preview Vacation Run",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('vacationRunId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"craft\": \"Engineer\",\n  \"terminalId\": \"{{terminalId}}\",\n  \"year\": 2027\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/vacation-runs",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "vacation-runs"]
+            }
+          }
+        },
+        {
+          "name": "Publish Vacation Run",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/vacation-runs/{{vacationRunId}}/publish",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "vacation-runs", "{{vacationRunId}}", "publish"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Self Service",
+      "item": [
+        {
+          "name": "Get My Schedule",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/me/schedule",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "me", "schedule"]
+            }
+          }
+        },
+        {
+          "name": "Request Leave",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PERSONAL\",\n  \"from\": \"2026-12-28T08:00:00Z\",\n  \"to\": \"2026-12-29T08:00:00Z\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/me/leave-requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "me", "leave-requests"]
+            }
+          }
+        },
+        {
+          "name": "Submit Bid",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rankedJobIds\": [\"{{jobId}}\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/me/bids/{{cycleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "me", "bids", "{{cycleId}}"]
+            }
+          }
+        },
+        {
+          "name": "Acknowledge Notice",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/me/notices/{{noticeId}}/acknowledge",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "me", "notices", "{{noticeId}}", "acknowledge"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Get Dashboard",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/dashboard",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "reports", "dashboard"]
+            }
+          }
+        },
+        {
+          "name": "Export Call Log CSV",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/call-log.csv?from=2026-01-01T00:00:00Z&to=2027-01-01T00:00:00Z",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "reports", "call-log.csv"],
+              "query": [
+                { "key": "from", "value": "2026-01-01T00:00:00Z" },
+                { "key": "to", "value": "2027-01-01T00:00:00Z" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Integration",
+      "item": [
+        {
+          "name": "Bulk Import Employees",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "import-001" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"externalId\": \"EXT-101\",\n    \"name\": \"Jane Smith\",\n    \"status\": \"ACTIVE\"\n  }\n]",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/integration/employees/bulk",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "integration", "employees", "bulk"]
+            }
+          }
+        },
+        {
+          "name": "Export Payroll Events",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/integration/payroll-export?from=2026-01-01&to=2026-12-31",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "integration", "payroll-export"],
+              "query": [
+                { "key": "from", "value": "2026-01-01" },
+                { "key": "to", "value": "2026-12-31" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
