@@ -9,7 +9,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Can, ConfirmDialog, DataTable, Field, PageHeader } from '@/components/common';
 import { usePermission } from '@/lib/auth/store';
 import type { Train } from '@/types/domain';
-import { useMasterList, useSaveMaster, useTerminalName, type EntityMap } from '../api';
+import { endpointAvailable } from '@/lib/api/client';
+import { masterIds, useMasterList, useSaveMaster, useTerminalName, type EntityMap } from '../api';
 import { ENTITY_CONFIG, ENTITY_ORDER, ENTITY_SLUG, slugToEntity, type EntityKey } from '../config';
 import { EntityForm } from '../components/EntityForm';
 import { toast } from 'sonner';
@@ -39,7 +40,7 @@ function EntityTable<E extends EntityKey>({ entity }: { entity: E }) {
   const cfg = ENTITY_CONFIG[entity];
   const q = useMasterList(entity);
   const termName = useTerminalName();
-  const canWrite = usePermission('masterdata:write');
+  const canWrite = usePermission('masterdata:write') && endpointAvailable(masterIds.updateId[entity]);
   const [editing, setEditing] = useState<EntityMap[E] | undefined>();
   const [formOpen, setFormOpen] = useState(false);
   const [delayFor, setDelayFor] = useState<Train | null>(null);
@@ -93,7 +94,7 @@ function EntityTable<E extends EntityKey>({ entity }: { entity: E }) {
         exportName={`master-${ENTITY_SLUG[entity]}`}
         exportTitle={cfg.label}
         caption={cfg.label}
-        actions={<Can permission="masterdata:write"><Button size="sm" onClick={() => { setEditing(undefined); setFormOpen(true); }}><Plus /> Add {cfg.singular.toLowerCase()}</Button></Can>}
+        actions={<Can permission="masterdata:write"><Button size="sm" endpoint={masterIds.createId[entity]} onClick={() => { setEditing(undefined); setFormOpen(true); }}><Plus /> Add {cfg.singular.toLowerCase()}</Button></Can>}
       />
       <EntityForm entity={entity} open={formOpen} onOpenChange={setFormOpen} record={editing} />
       {entity === 'trains' && <TrainActions delayFor={delayFor} setDelayFor={setDelayFor} cancelFor={cancelFor} setCancelFor={setCancelFor} />}

@@ -5,6 +5,9 @@ import { Clock, HeartPulse } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Can, DataTable, FilterSelect, KpiCard, PageHeader, StatusBadge } from '@/components/common';
 import { Progress } from '@/components/ui/misc';
+import { NativeSelect } from '@/components/ui/input';
+import { endpointAvailable } from '@/lib/api/client';
+import { useEmployees } from '@/features/employees/api';
 import { useTerminals } from '@/features/master-data/api';
 import { useUiStore } from '@/stores/ui';
 import { fmtDayTime, fmtMinutes, fmtRelative } from '@/lib/format';
@@ -30,7 +33,7 @@ export function DutyRestPage() {
     { accessorKey: 'state', header: 'State', cell: ({ getValue }) => <StatusBadge status={getValue() as string} /> },
     ...(['24H', '7D', '28D'] as const).map<ColumnDef<DutyRestStatus, unknown>>((w) => ({
       id: `w${w}`,
-      accessorFn: (r) => { const x = r.windows.find((y) => y.window === w); return x && x.limitMinutes ? x.usedMinutes / x.limitMinutes : 0; },
+      accessorFn: (r) => { const x = r.windows.find((y) => y.window === w); return x && x.limitMinutes ? x.usedMinutes / x.limitMinutes : undefined; },
       header: `${w} used`,
       cell: ({ row: { original: r } }) => {
         const x = r.windows.find((y) => y.window === w);
@@ -55,6 +58,7 @@ export function DutyRestPage() {
         sources={['dutyRest.overview']}
         actions={<Can permission="time:write"><Button onClick={() => setRecordOpen(true)}><Clock /> Record time</Button></Can>}
       />
+      {!endpointAvailable('dutyRest.overview') && <EmployeePicker onPick={(id) => nav(`/duty-rest/${encodeURIComponent(id)}`)} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <KpiCard label="Rested" value={count('RESTED')} tone="success" loading={q.isLoading} error={q.isError} />
         <KpiCard label="On duty" value={count('ON_DUTY')} tone="primary" loading={q.isLoading} error={q.isError} />
@@ -87,5 +91,19 @@ export function DutyRestPage() {
       />
       <RecordTimeDialog open={recordOpen} onOpenChange={setRecordOpen} />
     </div>
+  );
+}
+
+/** The backend returns duty/rest status for one employee at a time, so an employee is chosen first. */
+function EmployeePicker({ onPick }: { onPick: (id: string) => void }) {
+  const employees = useEmployees();
+  return (
+    <label className="block space-y-1.5 rounded-xl border bg-card p-4 text-sm font-medium">
+      <span className="block">Show duty and rest for one employee</span>
+      <NativeSelect value="" disabled={!employees.data?.length} onChange={(e) => e.target.value && onPick(e.target.value)} className="max-w-md">
+        <option value="">{employees.isError ? 'Employees could not be loaded' : employees.isLoading ? 'Loading…' : 'Select…'}</option>
+        {(employees.data ?? []).map((e) => <option key={e.id} value={e.id}>{e.name} · {e.number}</option>)}
+      </NativeSelect>
+    </label>
   );
 }

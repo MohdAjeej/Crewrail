@@ -8,7 +8,9 @@ import type { RoleKey } from '@/types/domain';
 export function signInAs(role: RoleKey, extra: Partial<SessionUser> = {}) {
   useAuthStore.setState({
     status: 'authenticated',
-    user: { actorId: `${role.toLowerCase()}-1`, name: 'Test User', email: 't@example.test', roles: [role], activeRole: role, permissions: permissionsForRoles([role]), permissionsSource: 'role-fallback', terminals: [], provider: 'dev', signedInAt: new Date().toISOString(), ...extra },
+    provider: 'dev',
+    token: 'test-token',
+    user: { userId: `${role.toLowerCase()}-1`, name: 'Test User', email: 't@example.test', roles: [role], activeRole: role, permissions: permissionsForRoles([role]), permissionsSource: 'role-table', terminals: [], provider: 'dev', signedInAt: new Date().toISOString(), ...extra },
   });
 }
 

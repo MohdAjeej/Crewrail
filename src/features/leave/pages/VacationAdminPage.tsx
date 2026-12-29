@@ -15,12 +15,14 @@ import { CRAFTS } from '@/lib/constants';
 import { fmtDate, fmtRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { VacationAllocation, VacationRun } from '@/types/domain';
-import { useManualAllocate, usePreviewRun, usePublishRun, useReverseRun, useSaveVacationSettings, useVacationPreferences, useVacationRuns, useVacationSettings, type VacationSettings } from '../api';
+import { endpointAvailable } from '@/lib/api/client';
+import { vacationRunPayload } from '@/lib/api/payloads';
+import { RUN_LIST_AVAILABLE, normalizeRun, useManualAllocate, useSessionRuns, usePreviewRun, usePublishRun, useReverseRun, useSaveVacationSettings, useVacationPreferences, useVacationRuns, useVacationSettings, type VacationSettings } from '../api';
 
 export function VacationAdminPage() {
   return (
     <div className="space-y-5">
-      <PageHeader title="Vacation administration" description="Entitlements, periods, preferences and seniority-based allocation runs. Allocation is computed by the backend." icon={<Palmtree />} sources={['vacation.runs']} />
+      <PageHeader title="Vacation administration" description="Entitlements, periods, preferences and seniority-based allocation runs. Allocation is computed by the backend." icon={<Palmtree />} sources={[RUN_LIST_AVAILABLE ? 'vacation.runs' : 'vacation.previewRun']} />
       <Tabs defaultValue="runs">
         <TabsList variant="line">
           <TabsTrigger value="runs">Allocation runs</TabsTrigger>
@@ -40,18 +42,29 @@ function Runs() {
   const termName = useTerminalName();
   const [selected, setSelected] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const run = q.data?.find((r) => r.id === selected) ?? q.data?.[0];
+  const session = useSessionRuns();
+  const [typedId, setTypedId] = useState('');
+  const [opened, setOpened] = useState<string[]>([]);
+  // Without a list API: runs created in this session, plus runs opened by ID (details unknown).
+  const runs = RUN_LIST_AVAILABLE ? q.data ?? [] : [...session, ...opened.filter((id) => !session.some((r) => r.id === id)).map((id) => normalizeRun({ id }))];
+  const run = runs.find((r) => r.id === selected) ?? runs[0];
   if (q.isLoading) return <TableSkeleton rows={6} cols={4} />;
-  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  if (q.isError && RUN_LIST_AVAILABLE) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return (
     <div className="grid gap-4 xl:grid-cols-[300px_1fr]">
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle>Runs</CardTitle><Can permission="vacation:admin"><Button size="sm" onClick={() => setCreateOpen(true)}><Wand2 /> Preview</Button></Can></CardHeader>
         <CardContent className="space-y-1.5">
-          {!q.data?.length ? <EmptyState title="No runs yet" compact /> : q.data.map((r) => (
+          {!RUN_LIST_AVAILABLE && (
+            <form className="space-y-2 pb-2" onSubmit={(e) => { e.preventDefault(); const id = typedId.trim(); setOpened((o) => [...new Set([...o, id])]); setSelected(id); setTypedId(''); }}>
+              <p className="text-xs text-muted-foreground">The backend cannot list runs yet. Runs created in this session appear here; open others by ID.</p>
+              <div className="flex gap-2"><Input aria-label="Vacation run ID" placeholder="Enter the run ID" value={typedId} onChange={(e) => setTypedId(e.target.value)} autoComplete="off" /><Button type="submit" variant="outline" disabled={!typedId.trim()}>Open</Button></div>
+            </form>
+          )}
+          {!runs.length ? <EmptyState title={RUN_LIST_AVAILABLE ? 'No runs yet' : 'No run open'} compact /> : runs.map((r) => (
             <button key={r.id} type="button" onClick={() => setSelected(r.id)} className={cn('w-full rounded-lg border p-2.5 text-left hover:bg-muted/60', run?.id === r.id && 'border-primary bg-primary/5 ring-1 ring-primary')}>
               <div className="flex items-center justify-between"><span className="font-mono text-xs font-semibold">{r.id}</span><StatusBadge status={r.status} /></div>
-              <p className="text-sm font-medium">{r.year} · {r.craft}</p>
+              <p className="text-sm font-medium">{[r.year, r.craft].filter(Boolean).join(' · ') || 'Details not provided'}</p>
               <p className="text-xs text-muted-foreground">{termName(r.terminalId)} · {fmtRelative(r.createdAt)}</p>
             </button>
           ))}
@@ -69,29 +82,32 @@ function RunDetail({ run }: { run: VacationRun }) {
   const canPublish = usePermission('vacation:publish');
   const [confirm, setConfirm] = useState<'publish' | 'reverse' | null>(null);
   const [manual, setManual] = useState<VacationAllocation | null>(null);
-  const avg = run.allocations.length ? Math.round(run.allocations.reduce((s, a) => s + a.preferenceHonouredPct, 0) / run.allocations.length) : 0;
+  const honoured = run.allocations.map((a) => a.preferenceHonouredPct).filter((x): x is number => x != null);
+  const avg = honoured.length ? Math.round(honoured.reduce((s, x) => s + x, 0) / honoured.length) : null;
+  // A run whose status is unknown may still be a preview; the backend refuses a second publish.
+  const publishable = run.status === 'PREVIEW' || run.status === 'UNKNOWN';
   const columns = useMemo<ColumnDef<VacationAllocation, unknown>[]>(() => [
     { accessorKey: 'seniorityRank', header: 'Rank', meta: { className: 'w-14 tabular font-semibold' } },
     { accessorKey: 'employeeName', header: 'Employee' },
     { id: 'weeks', accessorFn: (a) => a.weeks.map((w) => w.start).join(','), header: 'Allocated weeks', enableSorting: false, cell: ({ row: { original: a } }) => (
       <div className="flex flex-wrap gap-1">{a.weeks.map((w) => <Badge key={w.start} tone={w.choice ? (w.choice === 1 ? 'success' : 'info') : 'warning'} className="text-[10px]">{fmtDate(w.start).replace(/, \d{4}$/, '')}{w.choice ? ` · #${w.choice}` : ' · assigned'}</Badge>)}</div>
     ) },
-    { accessorKey: 'preferenceHonouredPct', header: 'Preference honoured', cell: ({ getValue }) => `${getValue()}%`, meta: { className: 'tabular' } },
+    { accessorKey: 'preferenceHonouredPct', header: 'Preference honoured', cell: ({ getValue }) => (getValue() == null ? '—' : `${getValue()}%`), meta: { className: 'tabular' } },
     { accessorKey: 'note', header: 'Explanation', cell: ({ getValue }) => <span className="text-xs text-muted-foreground">{(getValue() as string) ?? '—'}</span> },
-    ...(run.status === 'PREVIEW' ? [{ id: 'manual', header: () => <span className="sr-only">Manual</span>, enableSorting: false, cell: ({ row }: { row: { original: VacationAllocation } }) => <Can permission="vacation:admin"><Button size="sm" variant="ghost" className="h-7" onClick={() => setManual(row.original)}>Adjust</Button></Can> } as ColumnDef<VacationAllocation, unknown>] : []),
+    ...(run.status === 'PREVIEW' && endpointAvailable('vacation.allocate') ? [{ id: 'manual', header: () => <span className="sr-only">Manual</span>, enableSorting: false, cell: ({ row }: { row: { original: VacationAllocation } }) => <Can permission="vacation:admin"><Button size="sm" variant="ghost" className="h-7" onClick={() => setManual(row.original)}>Adjust</Button></Can> } as ColumnDef<VacationAllocation, unknown>] : []),
   ], [run.status]);
   return (
     <div className="space-y-4">
       <Card>
         <CardContent className="flex flex-wrap items-center gap-3 p-4">
           <div className="mr-auto">
-            <p className="text-lg font-semibold">{run.year} vacation — {run.craft}</p>
-            <p className="text-sm text-muted-foreground">{run.allocations.length} employees · {avg}% of first choices honoured on average</p>
+            <p className="text-lg font-semibold">{run.year ? `${run.year} vacation — ${run.craft}` : `Vacation run ${run.id}`}</p>
+            <p className="text-sm text-muted-foreground">{run.allocations.length ? `${run.allocations.length} employees` : 'No allocations returned by the backend'}{avg == null ? '' : ` · ${avg}% of first choices honoured on average`}</p>
           </div>
           <MockBadge sources={['vacation.publishRun']} />
-          {run.status === 'PREVIEW' && (
+          {publishable && (
             <>
-              <Can permission="vacation:admin"><Button variant="outline" onClick={() => setConfirm('reverse')}><Undo2 /> Discard preview</Button></Can>
+              <Can permission="vacation:admin"><Button variant="outline" endpoint="vacation.reverse" onClick={() => setConfirm('reverse')}><Undo2 /> Discard preview</Button></Can>
               {canPublish && <Button onClick={() => setConfirm('publish')}><Send /> Publish</Button>}
             </>
           )}
@@ -102,8 +118,8 @@ function RunDetail({ run }: { run: VacationRun }) {
           <CardContent><ul className="list-inside list-disc space-y-1 text-sm">{run.conflicts.map((c) => <li key={c}>{c}</li>)}</ul></CardContent></Card>
       )}
       <DataTable columns={columns} data={run.allocations} getRowId={(a) => a.employeeId} searchable exportName={`vacation-${run.id}`} exportTitle={`Vacation allocation ${run.year} — ${run.craft}`} initialSort={[{ id: 'seniorityRank', desc: false }]} caption="Vacation allocations" />
-      <ConfirmDialog open={confirm === 'publish'} onOpenChange={(o) => !o && setConfirm(null)} title={`Publish ${run.year} allocation?`} description="Employees are notified and allocations become binding. Published runs cannot be reversed from CrewRail." confirmLabel="Publish" requireReason loading={publish.isPending}
-        onConfirm={async ({ reason }) => { await publish.mutateAsync({ params: { id: run.id }, body: { note: reason } }); setConfirm(null); }} />
+      <ConfirmDialog open={confirm === 'publish'} onOpenChange={(o) => !o && setConfirm(null)} title={run.year ? `Publish ${run.year} allocation?` : `Publish vacation run ${run.id}?`} description="Employees are notified and allocations become binding. Published runs cannot be reversed from CrewRail." confirmLabel="Publish" loading={publish.isPending}
+        onConfirm={async () => { await publish.mutateAsync({ params: { id: run.id } }); setConfirm(null); }} />
       <ConfirmDialog open={confirm === 'reverse'} onOpenChange={(o) => !o && setConfirm(null)} title="Discard this preview?" confirmLabel="Discard" destructive loading={reverse.isPending}
         onConfirm={async () => { await reverse.mutateAsync({ params: { id: run.id } }); setConfirm(null); }} />
       <ManualAllocation run={run} allocation={manual} onClose={() => setManual(null)} />
@@ -158,7 +174,7 @@ function CreateRunDialog({ open, onOpenChange, onCreated }: { open: boolean; onO
         </FormGrid>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={!terminalId || !(year >= 2024)} loading={preview.isPending} onClick={async () => { const r = await preview.mutateAsync({ body: { craft, terminalId, year } }); onCreated(r.id); onOpenChange(false); }}>Generate preview</Button>
+          <Button disabled={!terminalId || !(year >= 2024)} loading={preview.isPending} onClick={async () => { const r = await preview.mutateAsync({ body: vacationRunPayload({ craft, terminalId, year }) }); if (r?.id) onCreated(r.id); onOpenChange(false); }}>Generate preview</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -178,7 +194,7 @@ function Preferences() {
   const submitted = (q.data ?? []).filter((p) => p.submitted).length;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{submitted} of {q.data?.length ?? 0} employees have submitted preferences.</p>
+      <p className="text-sm text-muted-foreground">{q.data ? `${submitted} of ${q.data.length} employees have submitted preferences.` : 'Preferences are not available.'}</p>
       <DataTable columns={columns} data={q.data} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} getRowId={(p) => p.employeeId} searchable exportName="vacation-preferences" initialSort={[{ id: 'seniorityRank', desc: false }]} caption="Vacation preferences" />
     </div>
   );

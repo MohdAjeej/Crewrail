@@ -59,7 +59,7 @@ export function OrganizationPage() {
             </FormGrid></CardContent>
           </Card>
         </fieldset>
-        {canEdit && <div className="flex justify-end gap-2"><Button type="button" variant="ghost" disabled={!isDirty} onClick={() => q.data && reset({ ...q.data, escalationContacts: q.data.escalationContacts.join(', ') })}>Reset</Button><Button type="submit" disabled={!isDirty} loading={save.isPending}>Save settings</Button></div>}
+        {canEdit && <div className="flex justify-end gap-2"><Button type="button" variant="ghost" disabled={!isDirty} onClick={() => q.data && reset({ ...q.data, escalationContacts: q.data.escalationContacts.join(', ') })}>Reset</Button><Button endpoint="admin.updateSettings" type="submit" disabled={!isDirty} loading={save.isPending}>Save settings</Button></div>}
       </form>
     </div>
   );

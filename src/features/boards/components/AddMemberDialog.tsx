@@ -7,6 +7,7 @@ import { useEmployees } from '@/features/employees/api';
 import { cn } from '@/lib/utils';
 import type { Board } from '@/types/domain';
 import { useAddBoardMember } from '../api';
+import { ORDERING_LABEL } from './BoardForm';
 
 export function AddMemberDialog({ board, open, onOpenChange }: { board: Board; open: boolean; onOpenChange: (o: boolean) => void }) {
   const employees = useEmployees();
@@ -17,7 +18,7 @@ export function AddMemberDialog({ board, open, onOpenChange }: { board: Board; o
   const list = useMemo(() => {
     const s = search.toLowerCase();
     return (employees.data ?? [])
-      .filter((e) => !onBoard.has(e.id) && e.status === 'ACTIVE' && (!board.craft || e.craft === board.craft) && (!s || e.name.toLowerCase().includes(s) || e.number.toLowerCase().includes(s)))
+      .filter((e) => !onBoard.has(e.id) && (e.status === 'ACTIVE' || e.status === 'UNKNOWN') && (!board.craft || e.craft === board.craft) && (!s || e.name.toLowerCase().includes(s) || e.number.toLowerCase().includes(s)))
       .slice(0, 50);
   }, [employees.data, onBoard, search, board.craft]);
 
@@ -26,7 +27,7 @@ export function AddMemberDialog({ board, open, onOpenChange }: { board: Board; o
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Add employee to {board.name}</DialogTitle>
-          <DialogDescription>The employee is placed according to the board’s ordering ({board.ordering}). The backend determines the final position.</DialogDescription>
+          <DialogDescription>The employee is placed according to the board’s ordering ({ORDERING_LABEL[board.ordering]}). The backend determines the final position.</DialogDescription>
         </DialogHeader>
         <SearchInput value={search} onChange={setSearch} placeholder="Search name or employee ID…" autoFocus delay={150} />
         <ul className="max-h-72 space-y-1 overflow-y-auto" role="listbox" aria-label="Employees">
@@ -42,13 +43,13 @@ export function AddMemberDialog({ board, open, onOpenChange }: { board: Board; o
                 <Avatar name={e.name} className="h-8 w-8 text-xs" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{e.name}</p>
-                  <p className="text-xs text-muted-foreground">{e.number} · {e.craft} · rank {e.seniorityRank}</p>
+                  <p className="text-xs text-muted-foreground">{e.number} · {e.craft} · rank {e.seniorityRank ?? '—'}</p>
                 </div>
                 <StatusBadge status={e.availability} />
               </button>
             </li>
           ))}
-          {!list.length && <li className="p-4 text-center text-sm text-muted-foreground">{employees.isLoading ? 'Loading…' : 'No eligible employees match.'}</li>}
+          {!list.length && <li className="p-4 text-center text-sm text-muted-foreground">{employees.isLoading ? 'Loading…' : employees.isError ? 'Employees could not be loaded.' : 'No eligible employees match.'}</li>}
         </ul>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

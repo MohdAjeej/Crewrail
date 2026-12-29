@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { terminalPayload } from '@/lib/api/payloads';
+import { sendOnce } from '@/lib/api/hooks';
 import { asArray, request } from '@/lib/api/client';
 import type { EndpointId } from '@/lib/api/endpoints';
 import type { AssignmentType, Job, Position, Terminal, Train, Yard } from '@/types/domain';
 
 export function normalizeTerminal(raw: Partial<Terminal> & { id?: string }): Terminal {
-  return { id: raw.id ?? raw.code ?? '', code: raw.code ?? '', name: raw.name ?? raw.code ?? '', region: raw.region, timezone: raw.timezone, status: raw.status ?? 'ACTIVE', yardCount: raw.yardCount, employeeCount: raw.employeeCount };
+  return { id: String(raw.id ?? ''), code: raw.code ?? '', name: raw.name ?? raw.code ?? '', region: raw.region, timezone: raw.timezone, status: raw.status, yardCount: raw.yardCount, employeeCount: raw.employeeCount };
 }
 
 export function useTerminals() {
@@ -52,8 +54,15 @@ export function useSaveMaster<E extends Entity>(entity: E) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, values }: { id?: string; values: Partial<EntityMap[E]> }) =>
-      id ? request<EntityMap[E]>(updateId[entity], { params: { id }, body: values }) : request<EntityMap[E]>(createId[entity], { body: values }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [entity] }),
+      sendOnce(id ? updateId[entity] : createId[entity], [id, values], () =>
+        id
+          ? request<EntityMap[E]>(updateId[entity], { params: { id }, body: values })
+          : request<EntityMap[E]>(createId[entity], { body: entity === 'terminals' ? terminalPayload(values as Partial<Terminal>) : values }),
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [entity] });
+      void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
   });
 }
 

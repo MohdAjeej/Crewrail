@@ -6,15 +6,17 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Can, CardsSkeleton, DataTable, DateRangePicker, EmptyState, ErrorState, KpiCard, PageHeader, StatusBadge, presetRange } from '@/components/common';
+import { Can, CardsSkeleton, DataTable, DateRangePicker, EmptyState, ErrorState, Field, KpiCard, OpenById, PageHeader, StatusBadge, presetRange } from '@/components/common';
 import { useDownloadCallLog } from '@/features/reports/api';
 import { useLiveEvent } from '@/lib/realtime';
 import { fmtDayTime, fmtRelative } from '@/lib/format';
 import type { Call, OverrideRequest } from '@/types/domain';
-import { useCalls, useOverrides } from '../api';
+import { Input } from '@/components/ui/input';
+import { endpointAvailable } from '@/lib/api/client';
+import { useApproveOverride, useCalls, useOverrides } from '../api';
 import { CallView } from '../components/CallPanel';
 
-const ACTIVE = ['IN_PROGRESS', 'AWAITING_APPROVAL'];
+const ACTIVE = ['IN_PROGRESS', 'AWAITING_APPROVAL', 'UNKNOWN'];
 
 export function CallingPage() {
   const nav = useNavigate();
@@ -72,6 +74,7 @@ export function CallingPage() {
         <KpiCard label="Attempts" value={stats.attempts} loading={q.isLoading} error={q.isError} />
         <KpiCard label="No answer" value={stats.noAnswer} tone="warning" loading={q.isLoading} error={q.isError} />
       </div>
+      {!endpointAvailable('calls.list') && <OpenById kind="call" noun="call" to={(id) => `/calling/${encodeURIComponent(id)}`} />}
       <Tabs defaultValue="live">
         <TabsList variant="line">
           <TabsTrigger value="live">Live queue ({active.length})</TabsTrigger>
@@ -95,11 +98,24 @@ export function CallingPage() {
         <TabsContent value="history">
           <DataTable columns={columns} data={calls} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} getRowId={(c) => c.id} onRowClick={(c) => nav(`/calling/${c.id}`)} searchable exportName="calls" initialSort={[{ id: 'startedAt', desc: true }]} caption="Call history" />
         </TabsContent>
-        <TabsContent value="overrides">
+        <TabsContent value="overrides" className="space-y-3">
+          <Can permission="calls:override:approve"><ApproveOverrideById /></Can>
           <DataTable columns={ovColumns} data={overrides.data} loading={overrides.isLoading} error={overrides.error} onRetry={() => overrides.refetch()} getRowId={(o) => o.id} searchable caption="Override requests" empty={<EmptyState title="No override requests" compact />} />
-          <p className="mt-2 text-xs text-muted-foreground">Supervisors decide override requests in Approvals. Hard-stop duty/rest overrides are refused by the backend.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Hard-stop duty/rest overrides are refused by the backend.</p>
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+/** The backend can approve an override but cannot list the pending ones, so the approver enters the ID. */
+function ApproveOverrideById() {
+  const approve = useApproveOverride();
+  const [id, setId] = useState('');
+  return (
+    <form className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-4" onSubmit={async (e) => { e.preventDefault(); await approve.mutateAsync({ params: { id: id.trim() } }); setId(''); }}>
+      <Field label="Approve an override by ID" htmlFor="ov-id" hint="Use the ID given to the person who requested it."><Input id="ov-id" value={id} onChange={(e) => setId(e.target.value)} autoComplete="off" className="w-72 max-w-full" /></Field>
+      <Button type="submit" disabled={!id.trim()} loading={approve.isPending}>Approve override</Button>
+    </form>
   );
 }

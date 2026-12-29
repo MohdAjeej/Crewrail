@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Can, ConfirmDialog, DataTable, Field, FileUpload, FilterSelect, FormGrid, KpiCard, PageHeader, StatusBadge } from '@/components/common';
+import { endpointAvailable } from '@/lib/api/client';
 import { usePermission } from '@/lib/auth/store';
 import { fmtDate } from '@/lib/format';
 import type { EmployeeQualification, QualificationDef } from '@/types/domain';
@@ -95,9 +96,9 @@ function RecordsTable({ expiringOnly }: { expiringOnly?: boolean }) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${r.employeeName} ${r.code}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {canWrite && <DropdownMenuItem onSelect={() => setUploadFor(r)}><FileUp /> Upload evidence</DropdownMenuItem>}
-            {canVerify && r.verification !== 'VERIFIED' && <DropdownMenuItem onSelect={() => setVerifyFor({ r, v: 'VERIFIED' })}><ShieldCheck /> Verify</DropdownMenuItem>}
-            {canVerify && r.verification !== 'REJECTED' && <DropdownMenuItem className="text-destructive" onSelect={() => setVerifyFor({ r, v: 'REJECTED' })}><ShieldX /> Reject</DropdownMenuItem>}
+            {canWrite && <DropdownMenuItem disabled={!endpointAvailable('qualifications.uploadEvidence')} onSelect={() => setUploadFor(r)}><FileUp /> Upload evidence</DropdownMenuItem>}
+            {canVerify && r.verification !== 'VERIFIED' && <DropdownMenuItem disabled={!endpointAvailable('qualifications.verify')} onSelect={() => setVerifyFor({ r, v: 'VERIFIED' })}><ShieldCheck /> Verify</DropdownMenuItem>}
+            {canVerify && r.verification !== 'REJECTED' && <DropdownMenuItem className="text-destructive" disabled={!endpointAvailable('qualifications.verify')} onSelect={() => setVerifyFor({ r, v: 'REJECTED' })}><ShieldX /> Reject</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null,
@@ -158,7 +159,7 @@ function UploadEvidence({ record, onClose }: { record: EmployeeQualification | n
         <FileUpload accept=".pdf,.png,.jpg,.jpeg" maxSizeMb={10} onFile={setFile} hint="PDF or image, max 10 MB" />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={!file} loading={upload.isPending} onClick={async () => { await upload.mutateAsync({ id: record!.id, file: file! }); setFile(null); onClose(); }}>Upload</Button>
+          <Button endpoint="qualifications.uploadEvidence" disabled={!file} loading={upload.isPending} onClick={async () => { await upload.mutateAsync({ id: record!.id, file: file! }); setFile(null); onClose(); }}>Upload</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -191,7 +192,7 @@ function Catalogue() {
   return (
     <>
       <DataTable columns={columns} data={q.data} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} getRowId={(r) => r.code} searchable exportName="qualification-catalogue" caption="Qualification catalogue"
-        actions={<Can permission="qualifications:write"><Button size="sm" onClick={() => { reset(); setOpen(true); }}><Plus /> Add qualification</Button></Can>} />
+        actions={<Can permission="qualifications:write"><Button endpoint="qualifications.createDef" size="sm" onClick={() => { reset(); setOpen(true); }}><Plus /> Add qualification</Button></Can>} />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Add qualification</DialogTitle><DialogDescription>New catalogue entry. Sensitive entries (e.g. medical) are only shown to authorized roles.</DialogDescription></DialogHeader>
@@ -206,7 +207,7 @@ function Catalogue() {
             </FormGrid>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit" loading={create.isPending}>Add to catalogue</Button>
+              <Button endpoint="qualifications.createDef" type="submit" loading={create.isPending}>Add to catalogue</Button>
             </DialogFooter>
           </form>
         </DialogContent>

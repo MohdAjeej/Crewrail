@@ -14,17 +14,17 @@ let md = `# CrewRail — Roles & Permissions
 ## Principles
 
 - **The backend is authoritative.** Permissions in the browser only decide what is shown or enabled. Every protected request is re-authorised by the backend; a 403 renders an *Access denied* state and a toast.
-- Effective permissions should come from \`GET /v1/me/session\` (proposed). Until it exists, the UI uses the role → permission table below (\`permissionsSource: 'role-fallback'\`).
-- In production, roles come from **Microsoft Entra ID app roles** (MFA and conditional access are enforced by Entra ID policy, not by CrewRail). Users with several roles get the union of permissions.
+- Roles come from \`GET /v1/auth/me\`. If that response also lists permissions, they are used; otherwise the UI uses the role → permission table below.
+- **Microsoft Entra ID** signs users in, but its token claims never grant a role in CrewRail. Users with several roles get the union of permissions.
 - Employees only ever call \`/v1/me/*\` endpoints; the backend must scope those to the caller's identity.
 - Sensitive data (\`pii:view\`, \`qualifications:sensitive\`) is masked unless the permission is present.
 - Hard-stop compliance decisions can never be overridden from the UI, regardless of role.
 
 ## Roles
 
-| Role | Description | Landing page | Dev actor id |
-|---|---|---|---|
-${ROLE_ORDER.map((r) => `| **${ROLES[r].label}** (\`${r}\`) | ${ROLES[r].description} | \`${ROLES[r].home}\` | \`${ROLES[r].actorId}\` |`).join('\n')}
+| Role | Description | Landing page |
+|---|---|---|
+${ROLE_ORDER.map((r) => `| **${ROLES[r].label}** (\`${r}\`) | ${ROLES[r].description} | \`${ROLES[r].home}\` |`).join('\n')}
 
 ## Permission matrix
 `;

@@ -4,14 +4,14 @@ import type { RoleKey } from '@/types/domain';
 import { ROLE_PERMISSIONS, type Permission } from './permissions';
 
 export interface SessionUser {
-  actorId: string;
+  userId: string;
   name: string;
   email: string;
   roles: RoleKey[];
   activeRole: RoleKey;
-  /** Effective permissions. From backend session endpoint when available, else role fallback. */
+  /** Controls what the UI shows. From GET /v1/auth/me when it returns them, else the role table. The backend authorises every request. */
   permissions: string[];
-  permissionsSource: 'backend' | 'role-fallback';
+  permissionsSource: 'backend' | 'role-table';
   terminals: string[];
   employeeId?: string;
   provider: 'dev' | 'entra';
@@ -23,10 +23,16 @@ export type AuthStatus = 'anonymous' | 'authenticating' | 'authenticated' | 'exp
 interface AuthState {
   status: AuthStatus;
   user: SessionUser | null;
+  provider: SessionUser['provider'] | null;
+  /** Development access token. Microsoft tokens stay in the MSAL cache and are never copied here. */
+  token: string | null;
   error: string | null;
   lastActivity: number;
-  setAuthenticating: () => void;
+  setAuthenticating: (provider: SessionUser['provider']) => void;
+  setToken: (token: string) => void;
   setUser: (user: SessionUser) => void;
+  /** Update a live session without counting as user activity. */
+  refreshUser: (user: SessionUser) => void;
   setError: (msg: string) => void;
   switchRole: (role: RoleKey) => void;
   expire: () => void;
@@ -43,24 +49,31 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       status: 'anonymous',
       user: null,
+      provider: null,
+      token: null,
       error: null,
       lastActivity: Date.now(),
-      setAuthenticating: () => set({ status: 'authenticating', error: null }),
-      setUser: (user) => set({ user, status: 'authenticated', error: null, lastActivity: Date.now() }),
+      setAuthenticating: (provider) => set({ status: 'authenticating', provider, error: null }),
+      setToken: (token) => set({ token }),
+      setUser: (user) => set({ user, provider: user.provider, status: 'authenticated', error: null, lastActivity: Date.now() }),
+      refreshUser: (user) => set({ user }),
       setError: (error) => set({ error, status: 'anonymous' }),
       switchRole: (role) => {
         const u = get().user;
         if (!u || !u.roles.includes(role)) return;
         set({ user: { ...u, activeRole: role, permissions: u.permissionsSource === 'backend' ? u.permissions : permissionsForRoles([role]) } });
       },
-      expire: () => set({ status: 'expired' }),
-      signOutLocal: () => set({ user: null, status: 'anonymous', error: null }),
+      expire: () => set({ status: 'expired', token: null }),
+      signOutLocal: () => set({ user: null, provider: null, token: null, status: 'anonymous', error: null }),
       touch: () => set({ lastActivity: Date.now() }),
     }),
     {
       name: 'crewrail-session',
       storage: createJSONStorage(() => sessionStorage),
-      partialize: (s) => ({ user: s.user, status: s.status === 'authenticating' ? 'anonymous' : s.status, lastActivity: s.lastActivity }),
+      version: 1,
+      // Sessions saved before bearer tokens were introduced cannot be reused.
+      migrate: () => ({ user: null, provider: null, token: null, status: 'anonymous' as const }),
+      partialize: (s) => ({ user: s.user, provider: s.provider, token: s.token, status: s.status === 'authenticating' ? 'anonymous' : s.status, lastActivity: s.lastActivity }),
     },
   ),
 );

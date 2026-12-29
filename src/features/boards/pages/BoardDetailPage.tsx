@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Can, ConfirmDialog, DataTable, EmptyState, ErrorState, MockBadge, PageHeader, QueryState, StatusBadge, TableSkeleton, Timeline } from '@/components/common';
+import { endpointAvailable } from '@/lib/api/client';
 import { useLiveEvent } from '@/lib/realtime';
 import { useOnline } from '@/hooks';
 import { usePermission } from '@/lib/auth/store';
@@ -49,7 +50,7 @@ export function BoardDetailPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const [removing, setRemoving] = useState<BoardMember | null>(null);
-  const columns = useMemo(() => memberColumns({ onRemove: canWrite && online ? setRemoving : undefined }), [canWrite, online]);
+  const columns = useMemo(() => memberColumns({ onRemove: canWrite && online && endpointAvailable('boards.removeMember') ? setRemoving : undefined }), [canWrite, online]);
 
   if (q.isLoading) return <TableSkeleton rows={10} cols={8} />;
   if (q.isError || !q.data) return <ErrorState error={q.error ?? new Error('Board not found')} onRetry={() => q.refetch()} />;
@@ -61,13 +62,13 @@ export function BoardDetailPage() {
       <PageHeader
         title={b.name}
         description={`${b.terminalName ?? b.terminalId}${b.craft ? ` · ${b.craft}` : ''}`}
-        icon={<Badge tone="navy" className="h-auto px-2 py-1">{b.type.replace('_', ' ')}</Badge>}
+        icon={<Badge tone="navy" className="h-auto px-2 py-1">{b.type === 'UNKNOWN' ? 'Board' : b.type.replace('_', ' ')}</Badge>}
         sources={['boards.get']}
-        meta={<span>{ORDERING_LABEL[b.ordering]} ordering · updated {fmtRelative(b.updatedAt)}</span>}
+        meta={<span>{ORDERING_LABEL[b.ordering]} ordering {b.updatedAt ? ` · updated ${fmtRelative(b.updatedAt)}` : ''}</span>}
         actions={
           <div className="flex gap-2 print:hidden">
             <Button variant="outline" size="sm" onClick={() => window.print()}><Printer /> Print</Button>
-            <Can permission="boards:write"><Button variant="outline" size="sm" onClick={() => setConfigOpen(true)}><Settings2 /> Configure</Button></Can>
+            <Can permission="boards:write"><Button variant="outline" size="sm" endpoint="boards.update" onClick={() => setConfigOpen(true)}><Settings2 /> Configure</Button></Can>
             <Can permission="boards:write"><Button size="sm" onClick={() => setAddOpen(true)} disabled={!online} title={online ? undefined : 'Unavailable offline'}><UserPlus /> Add employee</Button></Can>
           </div>
         }
@@ -152,7 +153,7 @@ function SnapshotPanel({ board }: { board: Board }) {
             <span className="font-medium">Show board as of</span>
             <Input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} className="w-56" />
           </label>
-          <Button onClick={() => setApplied(localInputToIso(at))} disabled={!at}>View snapshot</Button>
+          <Button endpoint="boards.snapshot" onClick={() => setApplied(localInputToIso(at))} disabled={!at}>View snapshot</Button>
           <MockBadge sources={['boards.snapshot']} />
           <p className="basis-full text-xs text-muted-foreground">Read-only reconstruction from the backend’s board history (America/Toronto).</p>
         </CardContent>

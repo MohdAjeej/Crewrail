@@ -4,7 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { queryClient } from '@/lib/api/query';
-import { wireAuthBridge } from '@/lib/auth/session';
+import { revalidateSession, wireAuthBridge } from '@/lib/auth/session';
 import { applyTheme, useUiStore } from '@/stores/ui';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { createRouter } from './routes';
@@ -14,6 +14,7 @@ wireAuthBridge();
 export function App() {
   const theme = useUiStore((s) => s.theme);
   const [router] = useState(createRouter);
+  useEffect(() => { void revalidateSession(); }, []);
   useEffect(() => {
     applyTheme(theme);
     if (theme !== 'system') return;

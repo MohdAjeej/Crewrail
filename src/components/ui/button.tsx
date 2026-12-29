@@ -2,6 +2,8 @@ import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Loader2 } from 'lucide-react';
+import { endpointAvailable } from '@/lib/api/client';
+import type { EndpointId } from '@/lib/api/endpoints';
 import { cn } from '@/lib/utils';
 
 export const buttonVariants = cva(
@@ -34,16 +36,20 @@ export const buttonVariants = cva(
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   loading?: boolean;
+  /** Endpoint this action needs. The button is disabled, with an explanation, while the backend has no API for it. */
+  endpoint?: EndpointId;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, loading, disabled, children, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, loading, disabled, endpoint, title, children, ...props }, ref) => {
     const Comp = asChild ? Slot : 'button';
+    const unavailable = endpoint !== undefined && !endpointAvailable(endpoint);
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(buttonVariants({ variant, size, className }), unavailable && 'disabled:pointer-events-auto disabled:cursor-not-allowed')}
         ref={ref}
-        disabled={disabled || loading}
+        disabled={disabled || loading || unavailable}
+        title={unavailable ? 'Not available yet: the backend does not provide this function' : title}
         aria-busy={loading || undefined}
         {...props}
       >

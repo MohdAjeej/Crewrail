@@ -1,6 +1,6 @@
 import { AxiosError, AxiosHeaders } from 'axios';
 import { describe, expect, it } from 'vitest';
-import { ApiError, toApiError } from './errors';
+import { ApiError, parseRetryAfter, toApiError } from './errors';
 
 const axiosErr = (status: number | undefined, data: unknown = {}, code?: string) => {
   const e = new AxiosError('x', code);
@@ -11,13 +11,21 @@ const axiosErr = (status: number | undefined, data: unknown = {}, code?: string)
 describe('toApiError', () => {
   it.each([
     [401, 'unauthorized'], [403, 'forbidden'], [404, 'not_found'], [409, 'conflict'], [412, 'conflict'],
-    [400, 'validation'], [422, 'validation'], [501, 'not_implemented'], [500, 'server'], [503, 'server'],
+    [400, 'validation'], [422, 'validation'], [501, 'not_implemented'], [429, 'rate_limited'], [500, 'server'], [503, 'server'],
   ])('maps HTTP %s to %s', (status, kind) => {
     expect(toApiError(axiosErr(status)).kind).toBe(kind);
   });
 
   it('treats a missing response as a network error', () => {
     expect(toApiError(axiosErr(undefined)).kind).toBe('network');
+  });
+
+  it('explains how long to wait after 429', () => {
+    const e = axiosErr(429);
+    e.response!.headers = { 'retry-after': '30' };
+    expect(toApiError(e)).toMatchObject({ retryAfter: 30, message: 'Too many requests. Try again in 30 seconds.' });
+    expect(parseRetryAfter('Thu, 01 Jan 2026 00:01:00 GMT', Date.parse('2026-01-01T00:00:00Z'))).toBe(60);
+    expect(parseRetryAfter('soon')).toBeUndefined();
   });
 
   it('maps timeouts and cancellations', () => {

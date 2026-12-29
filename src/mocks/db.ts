@@ -1,7 +1,7 @@
 /**
  * DEVELOPMENT-ONLY SYNTHETIC FIXTURES.
  * Every name, number and record below is generated and fictitious. This module is only
- * loaded when VITE_API_MODE is "mock" or "hybrid" and is never used as a source of truth.
+ * loaded when VITE_API_MODE is "mock" (automated tests) and is never used as a source of truth.
  */
 import { addDays, addMinutes, formatISO, subDays, startOfDay } from 'date-fns';
 import type * as D from '@/types/domain';
@@ -38,6 +38,10 @@ const DESIGNATIONS: Record<string, string> = {
   Trainperson: 'Qualified Trainperson',
 };
 
+/** The mock backend always knows these values; the API contract does not guarantee them. */
+export type MockEmployee = D.Employee & { seniorityRank: number };
+export type MockRule = D.Rule & { version: number };
+
 export const db = {
   terminals: [] as D.Terminal[],
   yards: [] as D.Yard[],
@@ -47,7 +51,7 @@ export const db = {
   assignmentTypes: [] as D.AssignmentType[],
   qualificationDefs: [] as D.QualificationDef[],
   qualificationRecords: [] as D.EmployeeQualification[],
-  employees: [] as D.Employee[],
+  employees: [] as MockEmployee[],
   employeeHistory: new Map<string, D.EmployeeHistoryEntry[]>(),
   boards: [] as D.Board[],
   boardHistory: new Map<string, D.BoardHistoryEntry[]>(),
@@ -57,7 +61,7 @@ export const db = {
   overrides: [] as D.OverrideRequest[],
   timeRecords: [] as D.TimeRecord[],
   dutyRest: new Map<string, D.DutyRestStatus>(),
-  rules: [] as D.Rule[],
+  rules: [] as MockRule[],
   leave: [] as D.LeaveRequest[],
   vacationRuns: [] as D.VacationRun[],
   vacationSettings: {

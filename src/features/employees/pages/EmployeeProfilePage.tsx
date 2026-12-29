@@ -85,14 +85,14 @@ export function EmployeeProfilePage() {
           <TabCard title="Summary">
             <DescriptionList columns={1} items={[
               { label: 'Classification', value: e.craft },
-              { label: 'Seniority rank', value: <span className="tabular">#{e.seniorityRank}</span> },
+              { label: 'Seniority rank', value: <span className="tabular">{e.seniorityRank == null ? '—' : `#${e.seniorityRank}`}</span> },
               { label: 'Seniority date', value: fmtDate(e.seniorityDate) },
               { label: 'Qualifications', value: e.qualifications.length },
             ]} />
           </TabCard>
           <DutySnapshot id={e.id} />
           <TabCard title="Restrictions">
-            {e.restrictions.length ? <ul className="list-inside list-disc space-y-1 text-sm">{e.restrictions.map((r) => <li key={r}>{r}</li>)}</ul> : <p className="text-sm text-muted-foreground">No restrictions recorded.</p>}
+            {e.restrictions.length ? <ul className="list-inside list-disc space-y-1 text-sm">{e.restrictions.map((r) => <li key={r}>{r}</li>)}</ul> : <p className="text-sm text-muted-foreground">No restrictions provided by the backend.</p>}
           </TabCard>
         </TabsContent>
 
@@ -126,7 +126,7 @@ export function EmployeeProfilePage() {
           <TabCard title="Seniority" sources={['employees.get']} action={<Button asChild variant="outline" size="sm"><Link to="/seniority">Open roster</Link></Button>}>
             <DescriptionList items={[
               { label: 'Seniority date', value: fmtDate(e.seniorityDate) },
-              { label: 'Rank', value: <span className="tabular">#{e.seniorityRank}</span> },
+              { label: 'Rank', value: <span className="tabular">{e.seniorityRank == null ? '—' : `#${e.seniorityRank}`}</span> },
               { label: 'Classification', value: e.craft },
               { label: 'Terminal', value: e.homeTerminalName ?? termName(e.homeTerminalId) },
             ]} />

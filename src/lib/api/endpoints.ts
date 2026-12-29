@@ -2,11 +2,11 @@
  * Endpoint registry — single source of truth for every backend call the frontend makes.
  *
  *  status 'available' → present in the backend "Crew Rail API" Postman collection.
- *  status 'proposed'  → required by the UI but not yet delivered by the backend team.
+ *  status 'proposed'  → required by the UI but not provided by the backend. The path is only a
+ *                        suggestion: the client refuses to call it and the UI disables the action.
  *
- * In VITE_API_MODE=hybrid, proposed endpoints are served by Mock Service Worker and
- * flagged with a MOCK badge in the UI. `npm run docs:api` regenerates API_REQUIREMENTS.md
- * from this file.
+ * `npm run docs:api` regenerates API_ENDPOINT_MAPPING.md, MISSING_BACKEND_APIS.md and
+ * API_REQUIREMENTS.md from this file.
  */
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export type EndpointStatus = 'available' | 'proposed';
@@ -33,7 +33,10 @@ function ep(module: string, method: HttpMethod, path: string, status: EndpointSt
 
 export const endpoints = {
   // ── Session / shell ──────────────────────────────────────────────
-  'session.me': ep('Session', 'GET', '/v1/me/session', P, 'authenticated', 'Current user, roles, effective permissions and terminals', { response: '{ id, name, email, roles: RoleKey[], permissions: string[], terminals: string[], employeeId? }', notes: 'Required so the UI can rely on backend-authoritative permissions instead of the role→permission fallback table.' }),
+  'auth.devLogin': ep('Auth', 'POST', '/v1/auth/dev-login', A, 'public', 'Development sign-in', { request: '{ username, name, roles: [RoleKey] }', response: '{ accessToken } (confirmed by the collection test script; other fields unknown)', notes: 'Development/test environments only. Never sent with a bearer token.' }),
+  'auth.me': ep('Auth', 'GET', '/v1/auth/me', A, 'authenticated', 'Signed-in user, roles and dashboards', { response: 'No example in the collection. The UI reads id/username/name and roles.', notes: 'The only source of roles. Accepted values: ADMIN, DISPATCHER, SCHEDULER, SUPERVISOR, MANAGER, EMPLOYEE.' }),
+  'auth.roles': ep('Auth', 'GET', '/v1/auth/roles', A, 'public', 'All roles and dashboards', { response: 'No example in the collection' }),
+
   'search.global': ep('Session', 'GET', '/v1/search', P, 'authenticated', 'Global search across employees, trains, vacancies, boards', { request: '?q=string&limit=number', response: '{ results: { type, id, label, sublabel, href }[] }' }),
   'notifications.list': ep('Session', 'GET', '/v1/notifications', P, 'authenticated', 'Notification centre feed for current user', { response: 'AppNotification[]' }),
   'notifications.markRead': ep('Session', 'POST', '/v1/notifications/read', P, 'authenticated', 'Mark notifications as read', { request: '{ ids: string[] | "ALL" }' }),
@@ -41,8 +44,8 @@ export const endpoints = {
   'events.stream': ep('Session', 'GET', '/v1/events', P, 'authenticated', 'Server-Sent Events stream (vacancy.*, call.*, board.*, compliance.*)', { response: 'text/event-stream; event: <topic>, data: JSON', notes: 'Until available the UI falls back to polling.' }),
 
   // ── Employees ────────────────────────────────────────────────────
-  'employees.list': ep('Employees', 'GET', '/api/employees', A, 'employees:read', 'List employees', { request: '(proposed) ?q&craft&terminalId&status&page&pageSize&sort', response: 'Employee[] (proposed: Page<Employee>)', notes: 'Postman has no pagination/filter params; UI paginates client-side until server-side pagination is added.' }),
-  'employees.create': ep('Employees', 'POST', '/api/employees', A, 'employees:write', 'Create employee', { request: '{ number, name, craft, seniorityDate, seniorityRank, qualifications[] } (+ proposed: email, phone, designation, homeTerminalId, joiningDate, status, contactPreferences, restrictions)', response: 'Employee' }),
+  'employees.list': ep('Employees', 'GET', '/api/employees', A, 'employees:read', 'List employees', { response: 'Employee[]', notes: 'Postman has no pagination/filter params; UI paginates client-side until server-side pagination is added.' }),
+  'employees.create': ep('Employees', 'POST', '/api/employees', A, 'employees:write', 'Create employee', { request: '{ number, name, craft, seniorityDate, seniorityRank, qualifications[] }', response: 'Employee' }),
   'employees.get': ep('Employees', 'GET', '/api/employees/:id', A, 'employees:read', 'Get employee by id', { response: 'Employee' }),
   'employees.update': ep('Employees', 'PUT', '/api/employees/:id', P, 'employees:write', 'Update employee profile fields (effective-dated)', { request: 'Partial<EmployeeInput> & { effectiveFrom: date, reason: string }', response: 'Employee' }),
   'employees.updateSeniority': ep('Employees', 'PUT', '/api/employees/:id/seniority', A, 'seniority:write', 'Update seniority date / rank', { request: '{ seniorityDate, seniorityRank }', response: 'Employee' }),
@@ -75,7 +78,7 @@ export const endpoints = {
 
   // ── Boards ───────────────────────────────────────────────────────
   'boards.list': ep('Crew boards', 'GET', '/v1/boards', P, 'boards:read', 'List boards (filter by terminal/type)', { request: '?terminalId&type', response: 'Board[] (members optional)' }),
-  'boards.create': ep('Crew boards', 'POST', '/v1/boards', A, 'boards:write', 'Create board', { request: '{ name, terminalId, ordering: FIFO|SENIORITY|ROTATION } (+ proposed: type, craft)', response: 'Board' }),
+  'boards.create': ep('Crew boards', 'POST', '/v1/boards', A, 'boards:write', 'Create board', { request: '{ name, terminalId, ordering: FIFO|SENIORITY|ROTATION }', response: 'Board' }),
   'boards.get': ep('Crew boards', 'GET', '/v1/boards/:id', A, 'boards:read', 'Get board with ordered members', { response: 'Board (members ordered by backend)' }),
   'boards.update': ep('Crew boards', 'PUT', '/v1/boards/:id', P, 'boards:write', 'Update board configuration', { request: 'Partial<Board>', response: 'Board' }),
   'boards.addMember': ep('Crew boards', 'PUT', '/v1/boards/:id/members/:employeeId', A, 'boards:write', 'Add employee to board', { response: 'Board' }),
@@ -106,8 +109,8 @@ export const endpoints = {
   'schedule.applyTemplate': ep('Scheduling', 'POST', '/v1/schedule-templates/:id/apply', P, 'schedule:write', 'Generate assignments from template', { request: '{ from, to }', response: '{ created: number, conflicts: string[] }' }),
 
   // ── Vacancies ────────────────────────────────────────────────────
-  'vacancies.listOpen': ep('Vacancies', 'GET', '/v1/vacancies', A, 'vacancies:read', 'List open vacancies', { request: '(proposed) ?status&terminalId&boardId', response: 'Vacancy[]' }),
-  'vacancies.create': ep('Vacancies', 'POST', '/v1/vacancies', A, 'vacancies:write', 'Create vacancy', { request: '{ jobId, boardId, startAt, expectedMinutes, requiredQualifications[] } (+ proposed: priority, reason, position)', response: 'Vacancy' }),
+  'vacancies.listOpen': ep('Vacancies', 'GET', '/v1/vacancies', A, 'vacancies:read', 'List open vacancies', { response: 'Vacancy[]' }),
+  'vacancies.create': ep('Vacancies', 'POST', '/v1/vacancies', A, 'vacancies:write', 'Create vacancy', { request: '{ jobId, boardId, startAt, expectedMinutes, requiredQualifications[] }', response: 'Vacancy' }),
   'vacancies.eligibleCrew': ep('Vacancies', 'GET', '/v1/vacancies/:id/eligible-crew', A, 'vacancies:read', 'Backend-ranked eligible crew with exclusion reasons', { response: 'EligibleCandidate[]' }),
   'vacancies.all': ep('Vacancies', 'GET', '/v1/vacancies/search', P, 'vacancies:read', 'All vacancies incl. filled/cancelled', { request: '?status&from&to&terminalId', response: 'Vacancy[]' }),
   'vacancies.get': ep('Vacancies', 'GET', '/v1/vacancies/:id', P, 'vacancies:read', 'Vacancy detail', { response: 'Vacancy' }),
@@ -116,7 +119,7 @@ export const endpoints = {
   'vacancies.escalate': ep('Vacancies', 'POST', '/v1/vacancies/:id/escalate', P, 'vacancies:write', 'Escalate vacancy', { request: '{ note }' }),
 
   // ── Calling ──────────────────────────────────────────────────────
-  'calls.start': ep('Calling', 'POST', '/v1/calls', A, 'calls:initiate', 'Start crew call (backend sequences candidates & sends messages)', { request: '{ vacancyId, mode: AUTO|SUPERVISED|MANUAL } (+ proposed: employeeId for MANUAL, channels[])', response: 'Call', idempotent: true }),
+  'calls.start': ep('Calling', 'POST', '/v1/calls', A, 'calls:initiate', 'Start crew call (backend sequences candidates & sends messages)', { request: '{ vacancyId, mode } (only AUTO is shown in the collection)', response: 'Call', idempotent: true }),
   'calls.get': ep('Calling', 'GET', '/v1/calls/:id', A, 'calls:read', 'Get call with attempts', { response: 'Call' }),
   'calls.recordOutcome': ep('Calling', 'POST', '/v1/calls/:id/attempts/:attemptId/outcome', A, 'calls:record', 'Record attempt outcome', { request: '{ outcome: ACCEPTED|REFUSED|NO_ANSWER|UNAVAILABLE|INVALID_NUMBER|ACKNOWLEDGED, note }', response: 'Call' }),
   'calls.requestOverride': ep('Calling', 'POST', '/v1/calls/:id/override', A, 'calls:override:request', 'Request override for a specific employee', { request: '{ employeeId, reasonCode, note }', response: 'OverrideRequest' }),
@@ -134,7 +137,7 @@ export const endpoints = {
 
   // ── Rules ────────────────────────────────────────────────────────
   'rules.active': ep('Rules', 'GET', '/v1/rules', A, 'rules:read', 'Active rules on a date', { request: '?date=yyyy-MM-dd', response: 'Rule[]' }),
-  'rules.draft': ep('Rules', 'POST', '/v1/rules', A, 'rules:write', 'Create draft rule', { request: '{ type, scope, condition: object, outcome, effectiveFrom, effectiveTo } (+ proposed: name, category, priority, conditions[])', response: 'Rule' }),
+  'rules.draft': ep('Rules', 'POST', '/v1/rules', A, 'rules:write', 'Create draft rule', { request: '{ type, scope, condition: object, outcome, effectiveFrom, effectiveTo }', response: 'Rule' }),
   'rules.simulate': ep('Rules', 'POST', '/v1/rules/:id/simulate', A, 'rules:simulate', 'Simulate rule over historical period', { request: '{ from, to }', response: 'RuleSimulation' }),
   'rules.approve': ep('Rules', 'POST', '/v1/rules/:id/approve', A, 'rules:approve', 'Approve rule', { response: 'Rule' }),
   'rules.all': ep('Rules', 'GET', '/v1/rules/catalog', P, 'rules:read', 'All rules incl. drafts and history', { request: '?category&status', response: 'Rule[]' }),
@@ -172,7 +175,7 @@ export const endpoints = {
   'payroll.batches': ep('Attendance', 'GET', '/v1/integration/payroll-export/batches', P, 'payroll:export', 'Payroll export batch status', { response: 'PayrollExportBatch[]' }),
 
   // ── Bidding ──────────────────────────────────────────────────────
-  'bidding.open': ep('Bidding', 'POST', '/v1/bid-cycles', A, 'bidding:admin', 'Open bid cycle', { request: '{ jobIds[], opens, closes } (+ proposed: name)', response: 'BidCycle' }),
+  'bidding.open': ep('Bidding', 'POST', '/v1/bid-cycles', A, 'bidding:admin', 'Open bid cycle', { request: '{ jobIds[], opens, closes }', response: 'BidCycle' }),
   'bidding.preview': ep('Bidding', 'POST', '/v1/bid-cycles/:id/award-preview', A, 'bidding:admin', 'Batch award preview with explanations', { response: 'BidAward[]' }),
   'bidding.publish': ep('Bidding', 'POST', '/v1/bid-cycles/:id/publish', A, 'bidding:publish', 'Publish awards', { response: 'BidCycle' }),
   'bidding.cycles': ep('Bidding', 'GET', '/v1/bid-cycles', P, 'bidding:read', 'List bid cycles', { response: 'BidCycle[]' }),
@@ -182,7 +185,7 @@ export const endpoints = {
 
   // ── Self-service ─────────────────────────────────────────────────
   'me.schedule': ep('Self-service', 'GET', '/v1/me/schedule', A, 'self:read', 'My schedule', { response: 'ScheduleItem[]' }),
-  'me.requestLeave': ep('Self-service', 'POST', '/v1/me/leave-requests', A, 'self:write', 'Request leave / book-off / rest', { request: '{ type, from, to } (+ proposed: note)', response: 'LeaveRequest' }),
+  'me.requestLeave': ep('Self-service', 'POST', '/v1/me/leave-requests', A, 'self:write', 'Request leave / book-off / rest', { request: '{ type, from, to }', response: 'LeaveRequest' }),
   'me.submitBid': ep('Self-service', 'PUT', '/v1/me/bids/:cycleId', A, 'self:write', 'Submit / revise ranked bid', { request: '{ rankedJobIds: string[] }' }),
   'me.ackNotice': ep('Self-service', 'POST', '/v1/me/notices/:id/acknowledge', A, 'self:write', 'Acknowledge notice'),
   'me.leaveRequests': ep('Self-service', 'GET', '/v1/me/leave-requests', P, 'self:read', 'My leave requests', { response: 'LeaveRequest[]' }),
@@ -204,7 +207,7 @@ export const endpoints = {
   'approvals.decide': ep('Approvals', 'POST', '/v1/approvals/:id/decision', P, 'approvals:decide', 'Approve / reject / escalate (multi-level)', { request: '{ decision: APPROVE|REJECT|ESCALATE, reasonCode, explanation }', response: 'ApprovalItem' }),
 
   // ── Reports ──────────────────────────────────────────────────────
-  'reports.dashboard': ep('Reports', 'GET', '/v1/reports/dashboard', A, 'dashboard:view', 'Operational dashboard metrics', { request: '(proposed) ?from&to&terminalId&craft&boardId', response: 'DashboardReport' }),
+  'reports.dashboard': ep('Reports', 'GET', '/v1/reports/dashboard', A, 'dashboard:view', 'Operational dashboard metrics', { response: 'DashboardReport', notes: 'The collection defines no date or terminal filters.' }),
   'reports.callLogCsv': ep('Reports', 'GET', '/v1/reports/call-log.csv', A, 'reports:export', 'Call log CSV export', { request: '?from=ISO&to=ISO', response: 'text/csv' }),
   'reports.analytics': ep('Reports', 'GET', '/v1/reports/analytics', P, 'reports:read', 'Management analytics series', { request: '?from&to&terminalId' }),
   'reports.run': ep('Reports', 'POST', '/v1/reports/query', P, 'reports:read', 'Run report definition (builder & standard reports)', { request: '{ dataset, columns, filters, groupBy, aggregation, measure }', response: '{ columns: string[], rows: object[] }' }),
@@ -213,7 +216,7 @@ export const endpoints = {
   'reports.export': ep('Reports', 'POST', '/v1/reports/export', P, 'reports:export', 'Server-side export (XLSX / PDF / CSV)', { request: '{ definition, format }', response: 'binary file' }),
 
   // ── Audit ────────────────────────────────────────────────────────
-  'audit.search': ep('Audit', 'GET', '/v1/audit', A, 'audit:read', 'Search audit events (read-only)', { request: '?from=ISO&to=ISO (+ proposed: actor, eventType, employeeId)', response: 'AuditEvent[]' }),
+  'audit.search': ep('Audit', 'GET', '/v1/audit', A, 'audit:read', 'Search audit events (read-only)', { request: '?from=ISO&to=ISO', response: 'AuditEvent[]' }),
 
   // ── Administration ───────────────────────────────────────────────
   'admin.users': ep('Administration', 'GET', '/v1/admin/users', P, 'admin:users', 'Users', { response: 'AppUser[]' }),
@@ -239,7 +242,7 @@ export const endpoints = {
   'offline.outageReport': ep('Offline', 'POST', '/v1/outage-reports', P, 'offline:access', 'Submit outage log captured while offline (reviewed by supervisor)', { request: '{ startedAt, endedAt?, terminal, summary, manualCalls: {employee, vacancy, outcome, at}[] }', idempotent: true }),
 
   // ── Integrations ─────────────────────────────────────────────────
-  'integration.bulkEmployees': ep('Integrations', 'POST', '/v1/integration/employees/bulk', A, 'employees:import', 'Bulk import employees (HR feed / CSV)', { request: '{ externalId, name, status }[] (+ proposed: number, craft, email…)', response: '{ processed, rejected, errors[] } (shape TBC)', idempotent: true }),
+  'integration.bulkEmployees': ep('Integrations', 'POST', '/v1/integration/employees/bulk', A, 'employees:import', 'Bulk import employees (HR feed / CSV)', { request: '{ externalId, name, status }[]', response: '{ processed, rejected, errors[] } (shape TBC)', idempotent: true }),
   'integrations.list': ep('Integrations', 'GET', '/v1/integrations', P, 'integrations:read', 'Integration status cards', { response: 'Integration[] (credentials never returned)' }),
   'integrations.updateConfig': ep('Integrations', 'PUT', '/v1/integrations/:key/config', P, 'integrations:admin', 'Update non-secret configuration', { request: 'Record<string, string|number|boolean>' }),
   'integrations.mappings': ep('Integrations', 'GET', '/v1/integrations/:key/mappings', P, 'integrations:read', 'Field mappings', { response: 'FieldMapping[]' }),

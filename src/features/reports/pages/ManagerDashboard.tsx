@@ -7,7 +7,7 @@ import { DateRangePicker, FilterSelect, KpiCard, PageHeader } from '@/components
 import { AreaViz, BarViz, LineViz, VizCard } from '@/components/charts';
 import { useTerminals } from '@/features/master-data/api';
 import { fmtDate, fmtNumber, fmtPercent } from '@/lib/format';
-import { useAnalytics } from '../api';
+import { ANALYTICS_SOURCE, DASHBOARD_FILTERS_AVAILABLE, useAnalytics } from '../api';
 
 const short = (d: string) => fmtDate(d).replace(/, \d{4}$/, '');
 
@@ -17,12 +17,12 @@ export function ManagerDashboard() {
   const [terminalId, setTerminalId] = useState('');
   const q = useAnalytics({ from: range.from, to: range.to, terminalId: terminalId || undefined });
   const a = q.data;
-  const fillRate = a ? a.filledVacancies / Math.max(1, a.filledVacancies + a.openVacancies) : null;
+  const fillRate = a && a.filledVacancies != null && a.openVacancies != null && a.filledVacancies + a.openVacancies > 0 ? a.filledVacancies / (a.filledVacancies + a.openVacancies) : null;
   const calls = a?.callingPerformance ?? [];
   const accepted = calls.reduce((s, c) => s + c.accepted, 0);
   const attempts = calls.reduce((s, c) => s + c.accepted + c.refused + c.noAnswer, 0);
-  const otTotal = (a?.overtime ?? []).reduce((s, o) => s + o.hours, 0);
-  const common = { loading: q.isLoading, error: q.error, onRetry: () => q.refetch(), sources: ['reports.analytics' as const] };
+  const otTotal = a?.overtime.length ? a.overtime.reduce((s, o) => s + o.hours, 0) : null;
+  const common = { loading: q.isLoading, error: q.error, onRetry: () => q.refetch(), sources: [ANALYTICS_SOURCE as 'reports.analytics' | 'reports.dashboard'] };
   const resp = (a?.responseTimes ?? []).map((r) => ({ ...r, label: short(r.date) }));
   const demand = (a?.demand ?? []).map((r) => ({ ...r, label: short(r.date) + (r.forecast ? ' (f)' : '') }));
   const ot = (a?.overtime ?? []).map((r) => ({ ...r, label: short(r.date) }));
@@ -30,18 +30,21 @@ export function ManagerDashboard() {
   const ovr = (a?.overrides ?? []).map((r) => ({ ...r, label: short(r.date) }));
   return (
     <div className="space-y-5">
-      <PageHeader title="Management analytics" description="Workforce, calling, overtime and compliance trends." icon={<LineIcon />} sources={['reports.analytics']}
+      <PageHeader title="Management analytics" description="Workforce, calling, overtime and compliance trends." icon={<LineIcon />} sources={common.sources}
         actions={<Button asChild variant="outline"><Link to="/reports"><FileBarChart /> All reports</Link></Button>} />
       <div className="flex flex-wrap items-center gap-2">
+        <fieldset disabled={!DASHBOARD_FILTERS_AVAILABLE} className="contents">
         <DateRangePicker value={range} onChange={setRange} />
         <FilterSelect label="Terminal" value={terminalId} onChange={setTerminalId} options={(terminals.data ?? []).map((t) => ({ value: t.id, label: t.name }))} />
+        </fieldset>
+        {!DASHBOARD_FILTERS_AVAILABLE && <p className="text-xs text-muted-foreground">The backend does not filter these figures yet.</p>}
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <KpiCard label="Workforce" value={fmtNumber(a?.totalEmployees)} loading={q.isLoading} error={q.isError} />
         <KpiCard label="Vacancy fill rate" value={fmtPercent(fillRate)} tone="success" loading={q.isLoading} error={q.isError} />
         <KpiCard label="Call acceptance" value={fmtPercent(attempts ? accepted / attempts : null)} tone="primary" loading={q.isLoading} error={q.isError} />
         <KpiCard label="Overtime hours" value={fmtNumber(otTotal)} tone="warning" loading={q.isLoading} error={q.isError} />
-        <KpiCard label="Compliance alerts" value={fmtNumber(a?.complianceAlerts)} tone={a?.complianceAlerts ? 'danger' : 'success'} loading={q.isLoading} error={q.isError} />
+        <KpiCard label="Compliance alerts" value={fmtNumber(a?.complianceAlerts)} tone={a?.complianceAlerts == null ? 'default' : a.complianceAlerts ? 'danger' : 'success'} loading={q.isLoading} error={q.isError} />
         <KpiCard label="Quals expiring" value={fmtNumber(a?.expiringQualifications)} loading={q.isLoading} error={q.isError} href="/qualifications" />
       </div>
       <div className="grid gap-4 xl:grid-cols-2">

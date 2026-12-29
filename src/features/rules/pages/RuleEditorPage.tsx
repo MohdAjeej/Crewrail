@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, NativeSelect, Textarea } from '@/components/ui/input';
 import { ErrorState, Field, FormGrid, MockBadge, PageHeader, TableSkeleton } from '@/components/common';
+import { endpointAvailable } from '@/lib/api/client';
+import { rulePayload } from '@/lib/api/payloads';
 import { useTerminals } from '@/features/master-data/api';
 import { CRAFTS, RULE_CATEGORIES } from '@/lib/constants';
 import type { Rule, RuleCondition } from '@/types/domain';
@@ -18,7 +20,7 @@ import { OP_LABEL, OUTCOME_LABEL } from '../utils';
 const OPS = ['GT', 'GTE', 'LT', 'LTE', 'EQ', 'NEQ'] as const;
 const schema = z
   .object({
-    name: z.string().trim().min(3, 'Name is required'),
+    name: z.string().trim(),
     type: z.string().min(1, 'Rule type is required'),
     scopeKind: z.enum(['GLOBAL', 'TERMINAL', 'CRAFT']),
     scopeValue: z.string().optional(),
@@ -27,7 +29,7 @@ const schema = z
     effectiveFrom: z.string().min(1, 'Effective date is required'),
     effectiveTo: z.string().optional(),
     description: z.string().max(1000).optional(),
-    conditions: z.array(z.object({ field: z.string().min(1, 'Choose a field'), operator: z.enum(OPS), threshold: z.string().trim().min(1, 'Value required'), unit: z.string() })).min(1, 'Add at least one condition'),
+    conditions: z.array(z.object({ field: z.string().min(1, 'Choose a field'), operator: z.enum(OPS), threshold: z.string().trim().min(1, 'Value required'), unit: z.string() })).min(1, 'Add at least one condition').refine((cs) => new Set(cs.map((c) => c.field)).size === cs.length, 'Use each field only once'),
   })
   .refine((v) => v.scopeKind === 'GLOBAL' || !!v.scopeValue, { message: 'Choose a scope value', path: ['scopeValue'] })
   .refine((v) => !v.effectiveTo || v.effectiveTo >= v.effectiveFrom, { message: 'End must be on or after start', path: ['effectiveTo'] });
@@ -40,7 +42,7 @@ function toForm(r?: Rule): V {
     type: r?.type ?? '',
     scopeKind: (['GLOBAL', 'TERMINAL', 'CRAFT'].includes(kind) ? kind : 'GLOBAL') as V['scopeKind'],
     scopeValue: val ?? '',
-    outcome: r?.outcome ?? 'WARNING',
+    outcome: !r || r.outcome === 'UNKNOWN' ? 'WARNING' : r.outcome,
     priority: r?.priority ?? 3,
     effectiveFrom: r?.effectiveFrom ?? format(new Date(), 'yyyy-MM-dd'),
     effectiveTo: r?.effectiveTo ?? '',
@@ -49,8 +51,13 @@ function toForm(r?: Rule): V {
   };
 }
 
+/** Without a rule schema API, rule types and condition fields are typed in. */
+const SCHEMA_AVAILABLE = endpointAvailable('rules.schema');
+
 export function RuleEditorPage() {
   const { id } = useParams();
+  // Creating a rule sends only the contract fields; the others exist only in the (proposed) update API.
+  const extended = !!id;
   const nav = useNavigate();
   const existing = useRule(id);
   const schemaQ = useRuleSchema();
@@ -74,50 +81,51 @@ export function RuleEditorPage() {
 
   const submit = handleSubmit(async (v) => {
     const conditions: RuleCondition[] = v.conditions.map((c) => ({ field: c.field, operator: c.operator, threshold: Number.isNaN(Number(c.threshold)) ? c.threshold : Number(c.threshold), unit: c.unit as RuleCondition['unit'] }));
-    const body = {
-      // Postman contract fields
+    const contract = rulePayload({
       type: v.type,
       scope: v.scopeKind === 'GLOBAL' ? 'GLOBAL' : `${v.scopeKind}:${v.scopeValue}`,
       condition: Object.fromEntries(conditions.map((c) => [c.field, c.threshold])),
       outcome: v.outcome,
       effectiveFrom: v.effectiveFrom,
       effectiveTo: v.effectiveTo || null,
-      // Proposed extension fields
+    });
+    const extra = {
       name: v.name,
       category: typeDef?.category ?? existing.data?.category ?? 'DUTY_HOURS',
       conditions,
       priority: v.priority,
       description: v.description,
     };
-    const saved = id ? await update.mutateAsync({ params: { id }, body }) : await draft.mutateAsync({ body });
-    nav(`/rules/${saved.id ?? id}`);
+    const saved = id ? await update.mutateAsync({ params: { id }, body: { ...contract, ...extra } }) : await draft.mutateAsync({ body: contract });
+    const ruleId = saved?.id ?? id;
+    nav(ruleId ? `/rules/${encodeURIComponent(ruleId)}` : '/rules');
   });
 
   return (
     <div className="space-y-5">
       <Button asChild variant="ghost" size="sm" className="-ml-2"><Link to={id ? `/rules/${id}` : '/rules'}><ArrowLeft /> {id ? 'Rule' : 'Business rules'}</Link></Button>
-      <PageHeader title={id ? `Edit ${existing.data?.name}` : 'New rule'} description="Saved as a draft. It must be simulated and approved by someone else before it can take effect." sources={[id ? 'rules.update' : 'rules.draft', 'rules.schema']} />
+      <PageHeader title={id ? `Edit ${existing.data?.name}` : 'New rule'} description="Saved as a draft. It must be simulated and approved by someone else before it can take effect." sources={[id ? 'rules.update' : 'rules.draft']} />
       <form onSubmit={submit} noValidate className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
         <div className="space-y-4">
           <Card>
             <CardHeader><CardTitle>Definition</CardTitle></CardHeader>
             <CardContent>
               <FormGrid>
-                <Field label="Name" required error={errors.name?.message} htmlFor="r-name" className="sm:col-span-2"><Input id="r-name" {...register('name')} /></Field>
-                <Field label="Rule type" required error={errors.type?.message} htmlFor="r-type" hint={typeDef ? `Category: ${RULE_CATEGORIES.find((c) => c.value === typeDef.category)?.label}` : 'Types are supplied by the backend rule engine.'}>
-                  <NativeSelect id="r-type" {...register('type', { onChange: () => setValue('conditions', []) })} disabled={!!id}>
+                <Field label="Name" error={errors.name?.message} htmlFor="r-name" className="sm:col-span-2" hint={extended ? undefined : 'Not supported by the backend yet'}><Input id="r-name" {...register('name')} disabled={!extended} /></Field>
+                <Field label="Rule type" required error={errors.type?.message} htmlFor="r-type" hint={typeDef ? `Category: ${RULE_CATEGORIES.find((c) => c.value === typeDef.category)?.label}` : SCHEMA_AVAILABLE ? 'Types are supplied by the backend rule engine.' : 'Type the rule type exactly as the backend defines it, e.g. MAX_DUTY.'}>
+                  {!SCHEMA_AVAILABLE ? <Input id="r-type" {...register('type')} disabled={!!id} autoComplete="off" /> : <NativeSelect id="r-type" {...register('type', { onChange: () => setValue('conditions', []) })} disabled={!!id}>
                     <option value="">{schemaQ.isLoading ? 'Loading…' : 'Select…'}</option>
                     {RULE_CATEGORIES.map((cat) => {
                       const ts = (schemaQ.data?.types ?? []).filter((t) => t.category === cat.value);
                       return ts.length ? <optgroup key={cat.value} label={cat.label}>{ts.map((t) => <option key={t.type} value={t.type}>{t.type}</option>)}</optgroup> : null;
                     })}
-                  </NativeSelect>
+                  </NativeSelect>}
                 </Field>
                 <Field label="Outcome when matched" required htmlFor="r-out">
                   <NativeSelect id="r-out" {...register('outcome')}>{Object.entries(OUTCOME_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect>
                 </Field>
-                <Field label="Scope" required htmlFor="r-scope">
-                  <NativeSelect id="r-scope" {...register('scopeKind')}><option value="GLOBAL">All operations</option><option value="TERMINAL">Terminal</option><option value="CRAFT">Classification</option></NativeSelect>
+                <Field label="Scope" required htmlFor="r-scope" hint={extended ? undefined : 'Only the GLOBAL scope is confirmed by the backend.'}>
+                  <NativeSelect id="r-scope" {...register('scopeKind')} disabled={!extended}><option value="GLOBAL">All operations</option><option value="TERMINAL">Terminal</option><option value="CRAFT">Classification</option></NativeSelect>
                 </Field>
                 {scopeKind !== 'GLOBAL' && (
                   <Field label={scopeKind === 'TERMINAL' ? 'Terminal' : 'Classification'} required error={errors.scopeValue?.message} htmlFor="r-scopev">
@@ -127,28 +135,30 @@ export function RuleEditorPage() {
                     </NativeSelect>
                   </Field>
                 )}
-                <Field label="Priority" htmlFor="r-pri" hint="1 = evaluated first"><NativeSelect id="r-pri" {...register('priority')}>{[1, 2, 3, 4, 5].map((p) => <option key={p} value={p}>{p}</option>)}</NativeSelect></Field>
+                <Field label="Priority" htmlFor="r-pri" hint={extended ? '1 = evaluated first' : 'Not supported by the backend yet'}><NativeSelect id="r-pri" {...register('priority')} disabled={!extended}>{[1, 2, 3, 4, 5].map((p) => <option key={p} value={p}>{p}</option>)}</NativeSelect></Field>
                 <Field label="Effective from" required error={errors.effectiveFrom?.message} htmlFor="r-from"><Input id="r-from" type="date" {...register('effectiveFrom')} /></Field>
                 <Field label="Effective to" error={errors.effectiveTo?.message} htmlFor="r-to" hint="Leave blank for open-ended"><Input id="r-to" type="date" {...register('effectiveTo')} /></Field>
-                <Field label="Description / rationale" htmlFor="r-desc" className="sm:col-span-2"><Textarea id="r-desc" rows={3} {...register('description')} placeholder="Reference the collective agreement clause or regulation this implements." /></Field>
+                <Field label="Description / rationale" htmlFor="r-desc" className="sm:col-span-2" hint={extended ? undefined : 'Not supported by the backend yet'}><Textarea id="r-desc" rows={3} {...register('description')} disabled={!extended} placeholder="Reference the collective agreement clause or regulation this implements." /></Field>
               </FormGrid>
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
               <CardTitle>Conditions</CardTitle>
-              <CardDescription>All conditions must match (AND). Fields and units come from the backend schema; thresholds are entered by you — CrewRail has no built-in limits.</CardDescription>
+              <CardDescription>{extended ? 'All conditions must match (AND). Fields and units come from the backend schema; ' : 'Each row is sent as field: value. The backend decides how a field is compared, e.g. maxHours: 12. '}Values are entered by you — CrewRail has no built-in limits.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               {conds.fields.map((f, i) => (
                 <div key={f.id} className="grid grid-cols-[1.6fr_80px_1fr_90px_auto] items-start gap-2">
-                  <Controller control={control} name={`conditions.${i}.field`} render={({ field }) => (
+                  <Controller control={control} name={`conditions.${i}.field`} render={({ field }) => !SCHEMA_AVAILABLE ? (
+                    <Input aria-label="Field" value={field.value} onChange={field.onChange} placeholder="e.g. maxHours" autoComplete="off" aria-invalid={!!errors.conditions?.[i]?.field} />
+                  ) : (
                     <NativeSelect aria-label="Field" value={field.value} onChange={(e) => { field.onChange(e.target.value); setValue(`conditions.${i}.unit`, fieldUnit(e.target.value)); }} aria-invalid={!!errors.conditions?.[i]?.field}>
                       <option value="">Field…</option>
                       {(typeDef?.fields ?? []).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
                     </NativeSelect>
                   )} />
-                  <NativeSelect aria-label="Operator" {...register(`conditions.${i}.operator`)}>{OPS.map((o) => <option key={o} value={o}>{OP_LABEL[o]}</option>)}</NativeSelect>
+                  {!extended ? <span className="pt-2 text-center text-sm" aria-hidden>:</span> : <NativeSelect aria-label="Operator" {...register(`conditions.${i}.operator`)}>{OPS.map((o) => <option key={o} value={o}>{OP_LABEL[o]}</option>)}</NativeSelect>}
                   <div><Input aria-label="Threshold" {...register(`conditions.${i}.threshold`)} aria-invalid={!!errors.conditions?.[i]?.threshold} />{errors.conditions?.[i]?.threshold && <p className="mt-1 text-xs text-destructive">{errors.conditions[i]?.threshold?.message}</p>}</div>
                   <Input aria-label="Unit" value={watch(`conditions.${i}.unit`)?.toLowerCase()} readOnly className="bg-muted" tabIndex={-1} />
                   <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove condition" onClick={() => conds.remove(i)}><Trash2 /></Button>
@@ -156,8 +166,8 @@ export function RuleEditorPage() {
               ))}
               {errors.conditions?.message && <p className="text-xs text-destructive">{errors.conditions.message}</p>}
               {errors.conditions?.root?.message && <p className="text-xs text-destructive">{errors.conditions.root.message}</p>}
-              <Button type="button" variant="outline" size="sm" disabled={!typeDef} onClick={() => conds.append({ field: '', operator: 'GT', threshold: '', unit: 'NONE' })}><Plus /> Add condition</Button>
-              {!typeDef && <p className="text-xs text-muted-foreground">Choose a rule type first.</p>}
+              <Button type="button" variant="outline" size="sm" disabled={SCHEMA_AVAILABLE && !typeDef} onClick={() => conds.append({ field: '', operator: 'GT', threshold: '', unit: 'NONE' })}><Plus /> Add condition</Button>
+              {SCHEMA_AVAILABLE && !typeDef && <p className="text-xs text-muted-foreground">Choose a rule type first.</p>}
             </CardContent>
           </Card>
         </div>
@@ -165,12 +175,12 @@ export function RuleEditorPage() {
           <Card className="sticky top-20">
             <CardHeader><CardTitle>Preview</CardTitle><CardDescription>As it will be sent to the rule engine.</CardDescription></CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <p><span className="font-semibold">IF</span> {watch('conditions').length ? watch('conditions').map((c, i) => <span key={i}>{i > 0 && <b> AND </b>}<code className="rounded bg-muted px-1">{typeDef?.fields.find((x) => x.key === c.field)?.label ?? (c.field || '…')} {OP_LABEL[c.operator]} {c.threshold || '…'} {c.unit !== 'NONE' ? c.unit.toLowerCase() : ''}</code></span>) : <span className="text-muted-foreground">no conditions</span>}</p>
+              <p><span className="font-semibold">IF</span> {watch('conditions').length ? watch('conditions').map((c, i) => <span key={i}>{i > 0 && <b> AND </b>}<code className="rounded bg-muted px-1">{typeDef?.fields.find((x) => x.key === c.field)?.label ?? (c.field || '…')}{extended ? ` ${OP_LABEL[c.operator]}` : ':'} {c.threshold || '…'} {c.unit !== 'NONE' ? c.unit.toLowerCase() : ''}</code></span>) : <span className="text-muted-foreground">no conditions</span>}</p>
               <p><span className="font-semibold">THEN</span> {OUTCOME_LABEL[watch('outcome')]}</p>
               <p className="text-xs text-muted-foreground">Scope {scopeKind === 'GLOBAL' ? 'all operations' : `${scopeKind.toLowerCase()} ${watch('scopeValue') || '…'}`} · from {watch('effectiveFrom') || '…'}{watch('effectiveTo') ? ` to ${watch('effectiveTo')}` : ''}</p>
               <div className="flex items-center gap-2 border-t pt-3">
                 <MockBadge sources={[id ? 'rules.update' : 'rules.draft']} />
-                <Button type="submit" className="ml-auto" loading={draft.isPending || update.isPending}>{id ? 'Save new version' : 'Save draft'}</Button>
+                <Button type="submit" className="ml-auto" endpoint={id ? 'rules.update' : 'rules.draft'} loading={draft.isPending || update.isPending}>{id ? 'Save new version' : 'Save draft'}</Button>
               </div>
             </CardContent>
           </Card>

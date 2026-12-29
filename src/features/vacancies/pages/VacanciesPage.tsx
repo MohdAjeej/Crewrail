@@ -11,7 +11,7 @@ import { useLiveEvent } from '@/lib/realtime';
 import { useUiStore } from '@/stores/ui';
 import { fmtDayTime, fmtMinutes, fmtRelative, minutesUntil } from '@/lib/format';
 import type { Vacancy } from '@/types/domain';
-import { useAllVacancies } from '../api';
+import { ALL_VACANCIES_AVAILABLE, useAllVacancies } from '../api';
 import { VacancyForm } from '../components/VacancyForm';
 
 const STATUSES = ['OPEN', 'CALLING', 'ESCALATED', 'FILLED', 'UNFILLED', 'CANCELLED'] as const;
@@ -29,10 +29,10 @@ export function VacanciesPage() {
   const terminalId = term || globalTerminal;
   const all = useMemo(() => q.data ?? [], [q.data]);
   const rows = useMemo(
-    () => all.filter((v) => (status === 'ALL' || (status === 'ACTIVE' ? ['OPEN', 'CALLING', 'ESCALATED'].includes(v.status) : v.status === status)) && (!terminalId || v.terminalId === terminalId) && (!priority || v.priority === priority)),
+    () => all.filter((v) => (status === 'ALL' || (status === 'ACTIVE' ? ['OPEN', 'CALLING', 'ESCALATED', 'UNKNOWN'].includes(v.status) : v.status === status)) && (!terminalId || !v.terminalId || v.terminalId === terminalId) && (!priority || v.priority === priority)),
     [all, status, terminalId, priority],
   );
-  const count = (s: string) => all.filter((v) => (s === 'ACTIVE' ? ['OPEN', 'CALLING', 'ESCALATED'].includes(v.status) : s === 'ALL' || v.status === s)).length;
+  const count = (s: string) => all.filter((v) => (s === 'ACTIVE' ? ['OPEN', 'CALLING', 'ESCALATED', 'UNKNOWN'].includes(v.status) : s === 'ALL' || v.status === s)).length;
 
   const columns = useMemo<ColumnDef<Vacancy, unknown>[]>(() => [
     { accessorKey: 'id', header: 'Vacancy', cell: ({ getValue }) => <span className="font-mono text-xs font-semibold">{getValue() as string}</span> },
@@ -51,12 +51,12 @@ export function VacanciesPage() {
         title="Vacancies"
         description="Open positions that need crew. Eligibility and ranking are calculated by the backend."
         icon={<ClipboardList />}
-        sources={['vacancies.all']}
+        sources={[ALL_VACANCIES_AVAILABLE ? 'vacancies.all' : 'vacancies.listOpen']}
         actions={<Can permission="vacancies:write"><Button onClick={() => setCreateOpen(true)}><Plus /> Create vacancy</Button></Can>}
       />
       <Tabs value={status} onValueChange={setStatus}>
         <TabsList variant="line">
-          {['ACTIVE', ...STATUSES, 'ALL'].map((s) => <TabsTrigger key={s} value={s}>{s === 'ACTIVE' ? 'Active' : s === 'ALL' ? 'All' : s.charAt(0) + s.slice(1).toLowerCase()} <Badge tone="neutral" className="ml-1.5">{count(s)}</Badge></TabsTrigger>)}
+          {(ALL_VACANCIES_AVAILABLE ? ['ACTIVE', ...STATUSES, 'ALL'] : ['ACTIVE', 'OPEN', 'CALLING', 'ESCALATED']).map((s) => <TabsTrigger key={s} value={s}>{s === 'ACTIVE' ? 'Active' : s === 'ALL' ? 'All' : s.charAt(0) + s.slice(1).toLowerCase()} <Badge tone="neutral" className="ml-1.5">{count(s)}</Badge></TabsTrigger>)}
         </TabsList>
       </Tabs>
       <DataTable
@@ -81,7 +81,7 @@ export function VacanciesPage() {
           </>
         }
       />
-      <VacancyForm open={createOpen} onOpenChange={setCreateOpen} onCreated={(id) => nav(`/vacancies/${id}`)} />
+      <VacancyForm open={createOpen} onOpenChange={setCreateOpen} onCreated={(id) => nav(`/vacancies/${encodeURIComponent(id)}`)} />
     </div>
   );
 }

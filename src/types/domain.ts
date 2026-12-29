@@ -10,6 +10,9 @@ export type ISODate = string; // yyyy-MM-dd
 export type ISODateTime = string; // ISO-8601 with offset, e.g. 2026-12-24T16:00:00Z
 export type Id = string;
 
+/** The backend did not supply this value. It must never be shown, or treated, as a normal or compliant state. */
+export type Unknown = 'UNKNOWN';
+
 export interface Page<T> {
   items: T[];
   total: number;
@@ -92,8 +95,8 @@ export interface AssignmentType {
 }
 
 // ─── Employees ─────────────────────────────────────────────────────
-export type EmploymentStatus = 'ACTIVE' | 'ON_LEAVE' | 'SUSPENDED' | 'INACTIVE' | 'TERMINATED';
-export type Availability = 'AVAILABLE' | 'ON_DUTY' | 'RESTING' | 'ON_LEAVE' | 'UNAVAILABLE' | 'BOOKED_OFF';
+export type EmploymentStatus = Unknown | 'ACTIVE' | 'ON_LEAVE' | 'SUSPENDED' | 'INACTIVE' | 'TERMINATED';
+export type Availability = Unknown | 'AVAILABLE' | 'ON_DUTY' | 'RESTING' | 'ON_LEAVE' | 'UNAVAILABLE' | 'BOOKED_OFF';
 export type ContactChannel = 'SMS' | 'VOICE' | 'EMAIL' | 'IN_APP';
 
 export interface ContactPreferences {
@@ -108,7 +111,7 @@ export interface Employee {
   name: string; // Postman
   craft: string; // Postman — classification
   seniorityDate: ISODate; // Postman
-  seniorityRank: number; // Postman
+  seniorityRank: number | null; // Postman
   qualifications: string[]; // Postman
   email?: string;
   phone?: string;
@@ -127,7 +130,7 @@ export interface EmployeeInput {
   name: string;
   craft: string;
   seniorityDate: ISODate;
-  seniorityRank: number;
+  seniorityRank: number | null;
   qualifications: string[];
   email?: string;
   phone?: string;
@@ -193,10 +196,10 @@ export interface TieBreakerRule {
 }
 
 // ─── Boards ────────────────────────────────────────────────────────
-export type BoardType = 'REGULAR' | 'SPARE' | 'POOL' | 'EXTRA_LIST' | 'RELIEF' | 'ASSIGNED_JOB';
-export type BoardOrdering = 'FIFO' | 'SENIORITY' | 'ROTATION';
-export type RestState = 'RESTED' | 'ON_DUTY' | 'RESTING' | 'WARNING' | 'HARD_STOP';
-export type QualState = 'VALID' | 'EXPIRING' | 'EXPIRED';
+export type BoardType = Unknown | 'REGULAR' | 'SPARE' | 'POOL' | 'EXTRA_LIST' | 'RELIEF' | 'ASSIGNED_JOB';
+export type BoardOrdering = Unknown | 'FIFO' | 'SENIORITY' | 'ROTATION';
+export type RestState = Unknown | 'RESTED' | 'ON_DUTY' | 'RESTING' | 'WARNING' | 'HARD_STOP';
+export type QualState = Unknown | 'VALID' | 'EXPIRING' | 'EXPIRED';
 
 export interface BoardMember {
   employeeId: Id;
@@ -208,8 +211,8 @@ export interface BoardMember {
   availability: Availability;
   restStatus: RestState;
   qualificationStatus: QualState;
-  mileage: number;
-  overtimeHours: number;
+  mileage: number | null;
+  overtimeHours: number | null;
   availableAt: ISODateTime | null;
   lastAssignment?: string;
 }
@@ -223,7 +226,7 @@ export interface Board {
   type: BoardType;
   craft?: string;
   members: BoardMember[];
-  status: RecordStatus;
+  status: RecordStatus | Unknown;
   updatedAt?: ISODateTime;
 }
 
@@ -237,15 +240,15 @@ export interface BoardHistoryEntry {
 }
 
 // ─── Vacancies & calling ──────────────────────────────────────────
-export type VacancyStatus = 'OPEN' | 'CALLING' | 'FILLED' | 'UNFILLED' | 'ESCALATED' | 'CANCELLED';
-export type Priority = 'CRITICAL' | 'HIGH' | 'NORMAL' | 'LOW';
+export type VacancyStatus = Unknown | 'OPEN' | 'CALLING' | 'FILLED' | 'UNFILLED' | 'ESCALATED' | 'CANCELLED';
+export type Priority = Unknown | 'CRITICAL' | 'HIGH' | 'NORMAL' | 'LOW';
 
 export interface Vacancy {
   id: Id;
   jobId: Id; // Postman
   boardId: Id; // Postman
   startAt: ISODateTime; // Postman
-  expectedMinutes: number; // Postman
+  expectedMinutes: number | null; // Postman
   requiredQualifications: string[]; // Postman
   jobName?: string;
   trainNumber?: string;
@@ -267,29 +270,30 @@ export interface EligibleCandidate {
   name: string;
   number?: string;
   rank: number;
-  eligible: boolean;
+  /** null when the backend did not state it. */
+  eligible: boolean | null;
   recommended: boolean;
   availability: Availability;
   restStatus: RestState;
   qualificationStatus: QualState;
-  seniorityRank: number;
+  seniorityRank: number | null;
   boardPosition?: number;
   availableAt?: ISODateTime | null;
   exclusionReasons: string[];
   explanation?: string;
 }
 
-export type CallMode = 'AUTO' | 'SUPERVISED' | 'MANUAL';
-export type CallStatus = 'IN_PROGRESS' | 'AWAITING_APPROVAL' | 'ACCEPTED' | 'EXHAUSTED' | 'ESCALATED' | 'CANCELLED';
+export type CallMode = Unknown | 'AUTO' | 'SUPERVISED' | 'MANUAL';
+export type CallStatus = Unknown | 'IN_PROGRESS' | 'AWAITING_APPROVAL' | 'ACCEPTED' | 'EXHAUSTED' | 'ESCALATED' | 'CANCELLED';
 export type CallOutcome = 'ACCEPTED' | 'REFUSED' | 'NO_ANSWER' | 'UNAVAILABLE' | 'INVALID_NUMBER' | 'ACKNOWLEDGED';
-export type DeliveryStatus = 'QUEUED' | 'SENT' | 'DELIVERED' | 'FAILED';
+export type DeliveryStatus = Unknown | 'QUEUED' | 'SENT' | 'DELIVERED' | 'FAILED';
 
 export interface CallAttempt {
   id: Id;
   sequence: number;
   employeeId: Id;
   employeeName: string;
-  channel: ContactChannel;
+  channel: ContactChannel | Unknown;
   startedAt: ISODateTime;
   deliveryStatus: DeliveryStatus;
   outcome?: CallOutcome | null;
@@ -335,21 +339,22 @@ export interface DutyRestStatus {
   employeeName?: string;
   state: RestState;
   windows: DutyWindow[];
-  currentDutyMinutes: number;
-  completedRestMinutes: number;
-  requiredRestMinutes: number;
-  remainingDutyMinutes: number;
+  currentDutyMinutes: number | null;
+  completedRestMinutes: number | null;
+  requiredRestMinutes: number | null;
+  remainingDutyMinutes: number | null;
   timeToLimitMinutes: number | null;
   projectedAvailableAt: ISODateTime | null;
   ruleVersion: string;
   explanation: string;
-  evaluatedAt: ISODateTime;
+  evaluatedAt: ISODateTime | null;
   timeline?: { start: ISODateTime; end: ISODateTime; kind: 'DUTY' | 'REST' }[];
 }
 export interface DutyProjection {
   start: ISODateTime;
   minutes: number;
-  allowed: boolean;
+  /** null when the backend did not state it. */
+  allowed: boolean | null;
   projectedState: RestState;
   projectedEnd: ISODateTime;
   violations: string[];
@@ -365,14 +370,15 @@ export interface TimeRecord {
 
 // ─── Rules ────────────────────────────────────────────────────────
 export type RuleCategory =
+  | Unknown
   | 'SENIORITY' | 'QUALIFICATIONS' | 'AVAILABILITY' | 'MILEAGE' | 'DUTY_HOURS' | 'REST_PERIOD'
   | 'OVERTIME' | 'LEAVE' | 'CALLING_ORDER' | 'VACATION_ALLOCATION' | 'JOB_BIDDING';
-export type RuleStatus = 'DRAFT' | 'SIMULATED' | 'APPROVED' | 'SCHEDULED' | 'ACTIVE' | 'RETIRED';
-export type RuleOutcome = 'HARD_STOP' | 'WARNING' | 'REQUIRE_APPROVAL' | 'DEPRIORITIZE' | 'INFO';
+export type RuleStatus = Unknown | 'DRAFT' | 'SIMULATED' | 'APPROVED' | 'SCHEDULED' | 'ACTIVE' | 'RETIRED';
+export type RuleOutcome = Unknown | 'HARD_STOP' | 'WARNING' | 'REQUIRE_APPROVAL' | 'DEPRIORITIZE' | 'INFO';
 
 export interface RuleCondition {
   field: string;
-  operator: 'GT' | 'GTE' | 'LT' | 'LTE' | 'EQ' | 'NEQ' | 'IN';
+  operator: Unknown | 'GT' | 'GTE' | 'LT' | 'LTE' | 'EQ' | 'NEQ' | 'IN';
   threshold: number | string;
   unit: 'HOURS' | 'MINUTES' | 'DAYS' | 'MILES' | 'KM' | 'COUNT' | 'RANK' | 'NONE';
 }
@@ -388,9 +394,9 @@ export interface Rule {
   name: string;
   category: RuleCategory;
   conditions: RuleCondition[];
-  priority: number;
+  priority: number | null;
   status: RuleStatus;
-  version: number;
+  version: number | null;
   createdBy?: string;
   createdAt?: ISODateTime;
   approvedBy?: string | null;
@@ -402,18 +408,18 @@ export interface RuleSimulation {
   ruleId: Id;
   from: ISODate;
   to: ISODate;
-  evaluatedAssignments: number;
-  affectedEmployees: number;
-  violationsBefore: number;
-  violationsAfter: number;
-  hardStopsAfter: number;
+  evaluatedAssignments: number | null;
+  affectedEmployees: number | null;
+  violationsBefore: number | null;
+  violationsAfter: number | null;
+  hardStopsAfter: number | null;
   byDay: { date: ISODate; before: number; after: number }[];
   samples: { employeeName: string; assignment: string; before: string; after: string }[];
 }
 
 // ─── Leave & vacation ─────────────────────────────────────────────
-export type LeaveType = 'PERSONAL' | 'SICK' | 'VACATION' | 'BOOK_OFF' | 'REST' | 'BEREAVEMENT' | 'TRAINING';
-export type RequestStatus = 'PENDING' | 'APPROVED' | 'DENIED' | 'CANCELLED';
+export type LeaveType = Unknown | 'PERSONAL' | 'SICK' | 'VACATION' | 'BOOK_OFF' | 'REST' | 'BEREAVEMENT' | 'TRAINING';
+export type RequestStatus = Unknown | 'PENDING' | 'APPROVED' | 'DENIED' | 'CANCELLED';
 export interface LeaveRequest {
   id: Id;
   employeeId: Id;
@@ -437,24 +443,24 @@ export interface LeaveBalance {
 export interface VacationAllocation {
   employeeId: Id;
   employeeName: string;
-  seniorityRank: number;
+  seniorityRank: number | null;
   weeks: { start: ISODate; end: ISODate; choice: number | null }[];
-  preferenceHonouredPct: number;
+  preferenceHonouredPct: number | null;
   note?: string;
 }
 export interface VacationRun {
   id: Id;
   craft: string; // Postman
   terminalId: Id; // Postman
-  year: number; // Postman
-  status: 'PREVIEW' | 'PUBLISHED' | 'REVERSED';
+  year: number | null; // Postman
+  status: Unknown | 'PREVIEW' | 'PUBLISHED' | 'REVERSED';
   createdAt?: ISODateTime;
   allocations: VacationAllocation[];
   conflicts: string[];
 }
 
 // ─── Bidding ──────────────────────────────────────────────────────
-export type BidCycleStatus = 'DRAFT' | 'OPEN' | 'CLOSED' | 'AWARDS_PREVIEWED' | 'PUBLISHED';
+export type BidCycleStatus = Unknown | 'DRAFT' | 'OPEN' | 'CLOSED' | 'AWARDS_PREVIEWED' | 'PUBLISHED';
 export interface BidCycle {
   id: Id;
   jobIds: Id[]; // Postman
@@ -516,25 +522,25 @@ export interface AuditEvent {
 
 // ─── Reports ──────────────────────────────────────────────────────
 export interface DashboardReport {
-  totalEmployees: number;
-  availableCrew: number;
-  onDutyCrew: number;
-  restingCrew: number;
-  onLeave: number;
-  openVacancies: number;
-  filledVacancies: number;
-  totalTrains: number;
-  totalTerminals: number;
-  totalYards: number;
-  complianceAlerts: number;
-  expiringQualifications: number;
+  totalEmployees: number | null;
+  availableCrew: number | null;
+  onDutyCrew: number | null;
+  restingCrew: number | null;
+  onLeave: number | null;
+  openVacancies: number | null;
+  filledVacancies: number | null;
+  totalTrains: number | null;
+  totalTerminals: number | null;
+  totalYards: number | null;
+  complianceAlerts: number | null;
+  expiringQualifications: number | null;
   availabilityTrend: { date: string; available: number; onDuty: number; resting: number; leave: number }[];
   workforceByCraft: { craft: string; count: number }[];
   vacancyTrend: { date: string; opened: number; filled: number; unfilled: number }[];
   callingPerformance: { date: string; accepted: number; refused: number; noAnswer: number; avgResponseMin: number }[];
   coverage: { terminal: string; required: number; covered: number }[];
   compliance: { date: string; compliant: number; warning: number; hardStop: number }[];
-  generatedAt: ISODateTime;
+  generatedAt: ISODateTime | null;
 }
 
 // ─── Notifications / ops feed ─────────────────────────────────────

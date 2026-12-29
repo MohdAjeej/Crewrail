@@ -99,8 +99,8 @@ export function ReportBuilderPage() {
               )}
               {errors.length > 0 && <ul className="list-inside list-disc text-xs text-destructive">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
               <div className="flex gap-2">
-                <Button className="flex-1" variant="outline" disabled={errors.length > 0} loading={run.isPending} onClick={() => run.mutate(query())}><Play /> Preview</Button>
-                <Button className="flex-1" disabled={errors.length > 0 || def.name.trim().length < 3} loading={save.isPending} onClick={async () => { const r = await save.mutateAsync({ body: def }); set({ id: r.id }); }}><Save /> Save</Button>
+                <Button endpoint="reports.run" className="flex-1" variant="outline" disabled={errors.length > 0} loading={run.isPending} onClick={() => run.mutate(query())}><Play /> Preview</Button>
+                <Button endpoint="reports.save" className="flex-1" disabled={errors.length > 0 || def.name.trim().length < 3} loading={save.isPending} onClick={async () => { const r = await save.mutateAsync({ body: def }); set({ id: r.id }); }}><Save /> Save</Button>
               </div>
             </CardContent>
           </Card>

@@ -14,8 +14,8 @@ export function AdminDashboard() {
   const [f, setF] = useState<DashFilterState>({ range: presetRange(14), craft: '', boardId: '' });
   const q = useDashboard({ from: f.range.from, to: f.range.to, terminalId: terminalId || undefined, craft: f.craft || undefined, boardId: f.boardId || undefined });
   const d = q.data;
-  const n = (v?: number) => fmtNumber(v);
-  const fillRate = d && d.openVacancies + d.filledVacancies ? Math.round((d.filledVacancies / (d.openVacancies + d.filledVacancies)) * 100) : null;
+  const n = (v?: number | null) => fmtNumber(v);
+  const fillRate = d && d.openVacancies != null && d.filledVacancies != null && d.openVacancies + d.filledVacancies ? Math.round((d.filledVacancies / (d.openVacancies + d.filledVacancies)) * 100) : null;
   const src = ['reports.dashboard'] as const;
   const common = { loading: q.isLoading, error: q.error, onRetry: () => q.refetch(), sources: [...src] };
 
@@ -37,12 +37,12 @@ export function AdminDashboard() {
         <KpiCard label="On-duty crew" value={n(d?.onDutyCrew)} icon={<Train />} tone="primary" loading={q.isLoading} error={q.isError} href="/duty-rest" />
         <KpiCard label="Resting crew" value={n(d?.restingCrew)} icon={<BedDouble />} tone="cyan" loading={q.isLoading} error={q.isError} href="/duty-rest" />
         <KpiCard label="On leave" value={n(d?.onLeave)} icon={<CalendarOff />} tone="warning" loading={q.isLoading} error={q.isError} href="/leave" />
-        <KpiCard label="Open vacancies" value={n(d?.openVacancies)} icon={<ClipboardList />} tone={d && d.openVacancies > 5 ? 'danger' : 'warning'} loading={q.isLoading} error={q.isError} href="/vacancies" />
+        <KpiCard label="Open vacancies" value={n(d?.openVacancies)} icon={<ClipboardList />} tone={(d?.openVacancies ?? 0) > 5 ? 'danger' : 'warning'} loading={q.isLoading} error={q.isError} href="/vacancies" />
         <KpiCard label="Filled vacancies" value={n(d?.filledVacancies)} icon={<ClipboardCheck />} tone="success" loading={q.isLoading} error={q.isError} footer={fillRate != null ? `${fillRate}% fill rate` : undefined} href="/vacancies" />
         <KpiCard label="Total trains" value={n(d?.totalTrains)} icon={<TramFront />} loading={q.isLoading} error={q.isError} href="/master/trains" />
         <KpiCard label="Terminals" value={n(d?.totalTerminals)} icon={<Building2 />} loading={q.isLoading} error={q.isError} href="/master/terminals" />
         <KpiCard label="Yards" value={n(d?.totalYards)} icon={<Warehouse />} loading={q.isLoading} error={q.isError} href="/master/yards" />
-        <KpiCard label="Compliance alerts" value={n(d?.complianceAlerts)} icon={<ShieldAlert />} tone={d?.complianceAlerts ? 'danger' : 'success'} loading={q.isLoading} error={q.isError} hint="Employees in Warning or Hard stop, as calculated by the backend compliance service." href="/duty-rest" />
+        <KpiCard label="Compliance alerts" value={n(d?.complianceAlerts)} icon={<ShieldAlert />} tone={d?.complianceAlerts == null ? 'default' : d.complianceAlerts ? 'danger' : 'success'} loading={q.isLoading} error={q.isError} hint="Employees in Warning or Hard stop, as calculated by the backend compliance service." href="/duty-rest" />
         <KpiCard label="Expiring qualifications" value={n(d?.expiringQualifications)} icon={<BadgeAlert />} tone="warning" loading={q.isLoading} error={q.isError} hint="Expiring within 90 days" href="/qualifications" />
       </section>
 

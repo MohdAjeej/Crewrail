@@ -31,13 +31,23 @@ export function EmployeesPage() {
   const [importOpen, setImportOpen] = useState(false);
   const activeTerminal = term || terminalId;
 
+  // Rows cannot be matched to a terminal when the backend sends none, so the filter must not hide them.
+  const hasTerminals = useMemo(() => (q.data ?? []).some((e) => e.homeTerminalId), [q.data]);
   const rows = useMemo(
-    () => (q.data ?? []).filter((e) => (!craft || e.craft === craft) && (!status || e.status === status) && (!availability || e.availability === availability) && (!activeTerminal || e.homeTerminalId === activeTerminal)),
-    [q.data, craft, status, availability, activeTerminal],
+    () => (q.data ?? []).filter((e) => (!craft || e.craft === craft) && (!status || e.status === status) && (!availability || e.availability === availability) && (!activeTerminal || !hasTerminals || e.homeTerminalId === activeTerminal)),
+    [q.data, craft, status, availability, activeTerminal, hasTerminals],
   );
   const counts = useMemo(() => {
     const all = q.data ?? [];
-    return { total: all.length, active: all.filter((e) => e.status === 'ACTIVE').length, available: all.filter((e) => e.availability === 'AVAILABLE').length, leave: all.filter((e) => e.status === 'ON_LEAVE' || e.availability === 'ON_LEAVE').length };
+    // A count over data the backend did not send would read as zero.
+    const status = all.some((e) => e.status !== 'UNKNOWN');
+    const availability = all.some((e) => e.availability !== 'UNKNOWN');
+    return {
+      total: all.length,
+      active: status ? all.filter((e) => e.status === 'ACTIVE').length : '—',
+      available: availability ? all.filter((e) => e.availability === 'AVAILABLE').length : '—',
+      leave: status || availability ? all.filter((e) => e.status === 'ON_LEAVE' || e.availability === 'ON_LEAVE').length : '—',
+    };
   }, [q.data]);
 
   const columns = useMemo<ColumnDef<Employee, unknown>[]>(
@@ -58,7 +68,7 @@ export function EmployeesPage() {
       },
       { accessorKey: 'craft', header: 'Classification' },
       { id: 'terminal', accessorFn: (e) => e.homeTerminalName ?? termName(e.homeTerminalId), header: 'Home terminal' },
-      { accessorKey: 'seniorityRank', header: 'Rank', meta: { className: 'text-right tabular' } },
+      { accessorKey: 'seniorityRank', header: 'Rank', cell: ({ getValue }) => (getValue() as number | null) ?? '—', meta: { className: 'text-right tabular' } },
       { accessorKey: 'seniorityDate', header: 'Seniority date', cell: ({ getValue }) => fmtDate(getValue() as string) },
       { id: 'email', accessorFn: (e) => e.email ?? '', header: 'Email', cell: ({ row }) => <Masked value={row.original.email} mask={maskEmail} canView={canPii} />, enableSorting: false },
       { accessorKey: 'availability', header: 'Availability', cell: ({ getValue }) => <StatusBadge status={getValue() as string} /> },

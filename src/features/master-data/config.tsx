@@ -36,6 +36,8 @@ export interface EntityConfig<E extends EntityKey = EntityKey> {
   columns: (ctx: { termName: (id?: string | null) => string }) => ColumnDef<EntityMap[E], unknown>[];
   fields: FieldDef[];
   defaults: Partial<EntityMap[E]>;
+  /** Fields the create API accepts, when that is not all of them. */
+  createFields?: string[];
 }
 
 export const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
@@ -65,6 +67,7 @@ export const ENTITY_CONFIG: { [K in EntityKey]: EntityConfig<K> } = {
       { key: 'status', label: 'Status', type: 'select', options: 'status', required: true },
     ],
     defaults: { status: 'ACTIVE', timezone: 'America/Toronto' },
+    createFields: ['code', 'name'],
   },
   yards: {
     key: 'yards', label: 'Yards', singular: 'Yard', icon: <Warehouse />, listId: 'yards.list',

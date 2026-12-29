@@ -4,7 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/misc';
-import { EmptyState, ErrorState, StatusBadge } from '@/components/common';
+import { CodesField, EmptyState, ErrorState, Field, StatusBadge } from '@/components/common';
+import { Input } from '@/components/ui/input';
+import { endpointAvailable } from '@/lib/api/client';
+import { bidPayload } from '@/lib/api/payloads';
 import { useOnline } from '@/hooks';
 import { fmtDayTime, fmtRelative } from '@/lib/format';
 import { useMyBids, useSubmitBid, type MyBidCycle } from '../api';
@@ -15,8 +18,29 @@ export function MyBids() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <MyHeader title="Job bidding" subtitle="Rank the jobs you want. Awards are made by seniority." sources={['me.bids']} />
+      {!endpointAvailable('me.bids') && <BidById />}
       {q.isLoading ? <Skeleton className="h-48" /> : q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data?.length ? <EmptyState icon={<Briefcase />} title="No bid cycles open" /> : q.data.map((b) => <CycleCard key={b.cycle.id} b={b} />)}
     </div>
+  );
+}
+
+/** The backend accepts bids but cannot list open cycles yet, so the employee enters the published IDs. */
+function BidById() {
+  const submit = useSubmitBid();
+  const online = useOnline();
+  const [cycleId, setCycleId] = useState('');
+  const [jobs, setJobs] = useState<string[]>([]);
+  return (
+    <Card>
+      <CardHeader className="pb-2"><CardTitle className="text-base">Submit a bid</CardTitle><CardDescription>Open cycles cannot be listed yet. Enter the IDs from your bid notice.</CardDescription></CardHeader>
+      <CardContent>
+        <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); await submit.mutateAsync({ params: { cycleId: cycleId.trim() }, body: bidPayload(jobs) }); }}>
+          <Field label="Bid cycle ID" required htmlFor="bid-cycle"><Input id="bid-cycle" value={cycleId} onChange={(e) => setCycleId(e.target.value)} autoComplete="off" /></Field>
+          <Field label="Jobs, most wanted first" required><CodesField source="jobs.list" options={[]} noun="job IDs" ariaLabel="Ranked job IDs" value={jobs} onChange={setJobs} /></Field>
+          <Button type="submit" size="lg" className="w-full" disabled={!online || !cycleId.trim() || !jobs.length} loading={submit.isPending}>Submit bid</Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -25,7 +49,7 @@ function CycleCard({ b }: { b: MyBidCycle }) {
   const online = useOnline();
   const [ranked, setRanked] = useState<string[]>(b.rankedJobIds);
   useEffect(() => setRanked(b.rankedJobIds), [b.rankedJobIds]);
-  const open = b.cycle.status === 'OPEN';
+  const open = b.cycle.status === 'OPEN' || b.cycle.status === 'UNKNOWN';
   const name = (id: string) => b.jobs.find((j) => j.id === id);
   const move = (i: number, d: -1 | 1) => setRanked((r) => { const n = [...r]; [n[i], n[i + d]] = [n[i + d], n[i]]; return n; });
   const unranked = b.jobs.filter((j) => !ranked.includes(j.id));
@@ -67,7 +91,7 @@ function CycleCard({ b }: { b: MyBidCycle }) {
             ))}
           </div>
         )}
-        {open && <Button size="lg" className="w-full" disabled={!online || !dirty || !ranked.length} loading={submit.isPending} onClick={() => submit.mutate({ params: { cycleId: b.cycle.id }, body: { rankedJobIds: ranked } })}>Submit bid</Button>}
+        {open && <Button size="lg" className="w-full" disabled={!online || !dirty || !ranked.length} loading={submit.isPending} onClick={() => submit.mutate({ params: { cycleId: b.cycle.id }, body: bidPayload(ranked) })}>Submit bid</Button>}
       </CardContent>
     </Card>
   );

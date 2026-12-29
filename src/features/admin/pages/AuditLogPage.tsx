@@ -19,8 +19,8 @@ export function AuditLogPage() {
   const [type, setType] = useState('');
   const [actor, setActor] = useState('');
   const [sel, setSel] = useState<AuditEvent | null>(null);
-  const types = useMemo(() => [...new Set((q.data ?? []).map((e) => e.eventType))].sort(), [q.data]);
-  const actors = useMemo(() => [...new Set((q.data ?? []).map((e) => e.actor))].sort(), [q.data]);
+  const types = useMemo(() => [...new Set((q.data ?? []).map((e) => e.eventType).filter(Boolean))].sort(), [q.data]);
+  const actors = useMemo(() => [...new Set((q.data ?? []).map((e) => e.actor).filter(Boolean))].sort(), [q.data]);
   const rows = (q.data ?? []).filter((e) => (!type || e.eventType === type) && (!actor || e.actor === actor));
   const columns = useMemo<ColumnDef<AuditEvent, unknown>[]>(() => [
     { accessorKey: 'at', header: 'Time', cell: ({ getValue }) => <span className="whitespace-nowrap">{fmtDateTime(getValue() as string)}</span> },
@@ -38,10 +38,10 @@ export function AuditLogPage() {
       <Sheet open={!!sel} onOpenChange={(o) => !o && setSel(null)}>
         <SheetContent className="w-full sm:max-w-lg">
           {sel && <>
-            <SheetHeader><SheetTitle className="font-mono text-base">{sel.eventType}</SheetTitle><SheetDescription>{fmtDateTime(sel.at)} · {sel.id}</SheetDescription></SheetHeader>
+            <SheetHeader><SheetTitle className="font-mono text-base">{sel.eventType || 'Audit event'}</SheetTitle><SheetDescription>{fmtDateTime(sel.at)} · {sel.id}</SheetDescription></SheetHeader>
             <SheetBody className="space-y-4">
               <DescriptionList columns={2} items={[
-                { label: 'Actor', value: sel.actor }, { label: 'Approver', value: sel.approver ?? '—' },
+                { label: 'Actor', value: sel.actor || '—' }, { label: 'Approver', value: sel.approver ?? '—' },
                 { label: 'Entity', value: [sel.entityType, sel.entityId].filter(Boolean).join(' · ') || '—' }, { label: 'Employee', value: sel.employee ?? '—' },
                 { label: 'Rule version', value: sel.ruleVersion ?? '—' }, { label: 'Reason', value: sel.reason ?? '—' },
               ]} />

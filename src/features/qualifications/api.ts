@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { http, buildPath } from '@/lib/api/client';
+import { http, buildPath, endpointAvailable, notAvailableError } from '@/lib/api/client';
 import { toApiError } from '@/lib/api/errors';
 import { useApiList, useApiMutation } from '@/lib/api/hooks';
 import type { EmployeeQualification, QualificationDef } from '@/types/domain';
@@ -15,6 +15,7 @@ export function useUploadEvidence() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, file }: { id: string; file: File }) => {
+      if (!endpointAvailable('qualifications.uploadEvidence')) throw notAvailableError('qualifications.uploadEvidence');
       const form = new FormData();
       form.append('file', file);
       try {

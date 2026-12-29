@@ -79,7 +79,7 @@ export const PERMISSION_GROUPS: { group: string; keys: (keyof typeof PERMISSIONS
 
 const all = Object.keys(PERMISSIONS) as (keyof typeof PERMISSIONS)[];
 
-/** Fallback role→permission table, used only until GET /v1/me/session supplies effective permissions. */
+/** Which UI each backend role sees. Display only: the backend authorises every request. */
 export const ROLE_PERMISSIONS: Record<RoleKey, (keyof typeof PERMISSIONS)[]> = {
   ADMIN: all.filter((p) => !p.startsWith('self:')),
   DISPATCHER: [
@@ -111,33 +111,15 @@ export interface RoleMeta {
   label: string;
   description: string;
   home: string;
-  actorId: string;
-  sampleName: string;
 }
 
 export const ROLES: Record<RoleKey, RoleMeta> = {
-  ADMIN: { key: 'ADMIN', label: 'System Administrator', description: 'Full configuration, users, integrations and audit', home: '/admin/dashboard', actorId: 'admin-1', sampleName: 'Alex Morgan' },
-  DISPATCHER: { key: 'DISPATCHER', label: 'Crew Caller / Dispatcher', description: 'Live vacancies, eligible crew and crew calling', home: '/dispatcher/dashboard', actorId: 'dispatcher-1', sampleName: 'Jordan Lefebvre' },
-  SCHEDULER: { key: 'SCHEDULER', label: 'Scheduler', description: 'Assignments, boards, templates and vacation', home: '/scheduler/dashboard', actorId: 'scheduler-1', sampleName: 'Priya Natarajan' },
-  SUPERVISOR: { key: 'SUPERVISOR', label: 'Supervisor', description: 'Approvals, exceptions and overrides', home: '/supervisor/dashboard', actorId: 'supervisor-1', sampleName: 'Marc Tremblay' },
-  MANAGER: { key: 'MANAGER', label: 'Manager', description: 'Analytics, reports and performance', home: '/manager/dashboard', actorId: 'manager-1', sampleName: 'Sarah Whitfield' },
-  EMPLOYEE: { key: 'EMPLOYEE', label: 'Railway Employee', description: 'My schedule, calls, leave and bids', home: '/me', actorId: 'emp-0001', sampleName: 'Daniel Bouchard' },
+  ADMIN: { key: 'ADMIN', label: 'System Administrator', description: 'Full configuration, users, integrations and audit', home: '/admin/dashboard' },
+  DISPATCHER: { key: 'DISPATCHER', label: 'Crew Caller / Dispatcher', description: 'Live vacancies, eligible crew and crew calling', home: '/dispatcher/dashboard' },
+  SCHEDULER: { key: 'SCHEDULER', label: 'Scheduler', description: 'Assignments, boards, templates and vacation', home: '/scheduler/dashboard' },
+  SUPERVISOR: { key: 'SUPERVISOR', label: 'Supervisor', description: 'Approvals, exceptions and overrides', home: '/supervisor/dashboard' },
+  MANAGER: { key: 'MANAGER', label: 'Manager', description: 'Analytics, reports and performance', home: '/manager/dashboard' },
+  EMPLOYEE: { key: 'EMPLOYEE', label: 'Railway Employee', description: 'My schedule, calls, leave and bids', home: '/me' },
 };
 
 export const ROLE_ORDER: RoleKey[] = ['ADMIN', 'DISPATCHER', 'SCHEDULER', 'SUPERVISOR', 'MANAGER', 'EMPLOYEE'];
-
-/** Map Entra ID app-role claim values (e.g. "CrewRail.Dispatcher") to CrewRail roles. */
-export function mapEntraRoles(claims: unknown): RoleKey[] {
-  const list = Array.isArray(claims) ? claims.map(String) : [];
-  const out = new Set<RoleKey>();
-  for (const c of list) {
-    const v = c.toUpperCase();
-    if (v.includes('ADMIN')) out.add('ADMIN');
-    else if (v.includes('DISPATCH') || v.includes('CALLER')) out.add('DISPATCHER');
-    else if (v.includes('SCHEDUL')) out.add('SCHEDULER');
-    else if (v.includes('SUPERVIS')) out.add('SUPERVISOR');
-    else if (v.includes('MANAG')) out.add('MANAGER');
-    else if (v.includes('EMPLOYEE') || v.includes('CREW')) out.add('EMPLOYEE');
-  }
-  return ROLE_ORDER.filter((r) => out.has(r));
-}

@@ -90,11 +90,11 @@ export function ApprovalDrawer({ item, onClose }: { item: ApprovalItem | null; o
                   <Field label="Reason" required htmlFor="ap-reason"><NativeSelect id="ap-reason" value={reasonCode} onChange={(e) => setReasonCode(e.target.value)}><option value="">Select…</option>{DECISION_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}</NativeSelect></Field>
                   <Field label="Explanation" required htmlFor="ap-expl" hint="Recorded in the audit log." error={explanation && explanation.trim().length < 10 ? 'At least 10 characters' : undefined}><Textarea id="ap-expl" rows={3} value={explanation} onChange={(e) => setExplanation(e.target.value)} /></Field>
                   <div className="flex flex-wrap justify-end gap-2">
-                    <Button variant="outline" disabled={!valid || !online} loading={decide.isPending && pendingDecision === 'ESCALATE'} onClick={() => act('ESCALATE')}><ArrowUpRight /> Escalate</Button>
-                    <Button variant="destructive" disabled={!valid || !online} loading={decide.isPending && pendingDecision === 'REJECT'} onClick={() => act('REJECT')}><X /> Reject</Button>
+                    <Button endpoint="approvals.decide" variant="outline" disabled={!valid || !online} loading={decide.isPending && pendingDecision === 'ESCALATE'} onClick={() => act('ESCALATE')}><ArrowUpRight /> Escalate</Button>
+                    <Button endpoint="approvals.decide" variant="destructive" disabled={!valid || !online} loading={decide.isPending && pendingDecision === 'REJECT'} onClick={() => act('REJECT')}><X /> Reject</Button>
                     {item.hardStop
                       ? <Button disabled title="Hard-stop decisions cannot be overridden"><Ban /> Approve</Button>
-                      : <Button variant="success" disabled={!valid || !online} loading={decide.isPending && pendingDecision === 'APPROVE'} onClick={() => act('APPROVE')}><Check /> {item.level < item.levelsRequired ? `Approve level ${item.level}` : 'Approve'}</Button>}
+                      : <Button endpoint="approvals.decide" variant="success" disabled={!valid || !online} loading={decide.isPending && pendingDecision === 'APPROVE'} onClick={() => act('APPROVE')}><Check /> {item.level < item.levelsRequired ? `Approve level ${item.level}` : 'Approve'}</Button>}
                   </div>
                 </div>
               )}

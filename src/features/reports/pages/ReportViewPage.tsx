@@ -52,7 +52,7 @@ export function ReportViewPage() {
           </>}
           {report.columns.includes('terminal') && <FilterSelect label="Terminal" value={terminal} onChange={setTerminal} options={(terminals.data ?? []).map((t) => ({ value: t.id, label: t.name }))} />}
           {report.columns.includes('craft') && <FilterSelect label="Classification" value={craft} onChange={setCraft} options={CRAFTS.map((c) => ({ value: c, label: c }))} />}
-          <Button onClick={run} loading={summary.isPending || detail.isPending} disabled={!!report.dateField && to < from}><Play /> Run report</Button>
+          <Button endpoint="reports.run" onClick={run} loading={summary.isPending || detail.isPending} disabled={!!report.dateField && to < from}><Play /> Run report</Button>
         </CardContent>
       </Card>
       {summary.isError ? <ErrorState error={summary.error} onRetry={run} /> : summary.isPending || !summary.data ? <TableSkeleton rows={6} cols={3} /> : (

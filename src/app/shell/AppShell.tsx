@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { Sidebar, NavList } from './Sidebar';
 import { Topbar, TerminalSelector } from './Topbar';
 import { CommandPalette, useCommandPalette } from './CommandPalette';
-import { MockEnvironmentBanner, OfflineBanner, PwaUpdatePrompt } from './Banners';
+import { InsecureConnectionBanner, MockEnvironmentBanner, OfflineBanner, PwaUpdatePrompt } from './Banners';
 import { Brand } from './Brand';
 import { employeeBottomNav } from '../nav';
 import { RouteErrorBoundary } from '../ErrorBoundary';
@@ -51,7 +51,7 @@ export function AppShell() {
   const role = useAuthStore((s) => s.user?.activeRole);
   const loc = useLocation();
   useIdleTimeout();
-  useEffect(() => startLiveEvents(env.apiMode !== 'live'), []);
+  useEffect(() => startLiveEvents(env.apiMode === 'mock'), []);
   useEffect(() => {
     setMobileOpen(false);
     document.getElementById('main')?.focus({ preventScroll: true });
@@ -78,6 +78,7 @@ export function AppShell() {
       </Sheet>
       <div className="flex min-w-0 flex-1 flex-col">
         <MockEnvironmentBanner />
+        <InsecureConnectionBanner />
         <OfflineBanner />
         <Topbar onMenu={() => setMobileOpen(true)} onSearch={() => palette.setOpen(true)} />
         <main id="main" tabIndex={-1} className={cn('flex-1 px-3 py-4 outline-none sm:px-5 sm:py-5 xl:px-6', isEmployee && 'pb-24 lg:pb-6')}>

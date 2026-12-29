@@ -21,7 +21,7 @@ export function MyDutyRest() {
                 { label: 'Duty remaining', value: fmtMinutes(d.remainingDutyMinutes) },
                 { label: 'Current duty', value: fmtMinutes(d.currentDutyMinutes) },
                 { label: 'Rest completed', value: `${fmtMinutes(d.completedRestMinutes)} of ${fmtMinutes(d.requiredRestMinutes)}` },
-                { label: 'Available from', value: d.projectedAvailableAt ? fmtDayTime(d.projectedAvailableAt) : 'Now' },
+                { label: 'Available from', value: d.projectedAvailableAt ? fmtDayTime(d.projectedAvailableAt) : '—' },
               ]} />
             </CardContent>
           </Card>

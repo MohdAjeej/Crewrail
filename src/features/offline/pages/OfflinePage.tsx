@@ -25,7 +25,7 @@ const stale = (s?: Snapshot | null) => !!s && Date.now() - new Date(s.savedAt).g
 
 export function OfflinePage() {
   const online = useOnline();
-  const actorId = useAuthStore((s) => s.user?.actorId ?? '');
+  const actorId = useAuthStore((s) => s.user?.userId ?? '');
   const enabled = snapshotsEnabled();
   const [boards, setBoards] = useState<Snapshot<Board[]> | null>(null);
   const [vacancies, setVacancies] = useState<Snapshot<Vacancy[]> | null>(null);
@@ -63,7 +63,7 @@ export function OfflinePage() {
             <p className="font-medium">{enabled ? 'Offline snapshots are enabled for this deployment' : 'Offline snapshots are disabled by policy'}</p>
             <p className="text-xs text-muted-foreground">{enabled ? `Boards and open vacancies are stored on this device for up to ${MAX_AGE_HOURS} h, for your account only, and wiped at sign-out. No contact details are stored.` : 'Set VITE_OFFLINE_SNAPSHOTS=true only where approved by security policy. Live calling, assignments and all changes are always disabled offline.'}</p>
           </div>
-          {enabled && <Button disabled={!online} loading={busy} onClick={capture}><CloudDownload /> Capture snapshot now</Button>}
+          {enabled && <Button endpoint="boards.list" disabled={!online} loading={busy} onClick={capture}><CloudDownload /> Capture snapshot now</Button>}
         </CardContent>
       </Card>
       <Tabs defaultValue="boards">
@@ -153,7 +153,7 @@ function OutageLog({ actorId, online }: { actorId: string; online: boolean }) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <span className="text-xs text-muted-foreground">{savedAt ? `Draft saved on this device ${fmtRelative(savedAt)}` : 'Draft not yet saved'}</span>
-          <Button disabled={!online || !valid} loading={submit.isPending} title={!online ? 'Reconnect to submit' : undefined}
+          <Button endpoint="offline.outageReport" disabled={!online || !valid} loading={submit.isPending} title={!online ? 'Reconnect to submit' : undefined}
             onClick={async () => { await submit.mutateAsync({ body: { startedAt: d.startedAt, endedAt: new Date().toISOString(), terminal: d.terminal, summary: d.summary, manualCalls: d.manualCalls }, idempotencyKey: d.id }); await deleteOutageDraft(d.id); setD({ id: uuid(), actorId, startedAt: new Date().toISOString(), terminal: '', summary: '', manualCalls: [], updatedAt: new Date().toISOString() }); }}>
             <Send /> {online ? 'Submit for review' : 'Submit when online'}
           </Button>

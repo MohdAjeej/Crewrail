@@ -12,6 +12,7 @@ import { ConfirmDialog, EmptyState, ErrorState, Field, StatusBadge } from '@/com
 import { useOnline } from '@/hooks';
 import { LEAVE_TYPES } from '@/lib/constants';
 import { TZ_LABEL, fmtDayTime, fmtRelative, localInputToIso } from '@/lib/format';
+import { leaveRequestPayload } from '@/lib/api/payloads';
 import type { LeaveRequest } from '@/types/domain';
 import { useCancelMyLeave, useMyBalances, useMyLeave, useRequestLeave } from '../api';
 import { MyHeader } from '../components/MobileBits';
@@ -20,7 +21,6 @@ const schema = z.object({
   type: z.enum(LEAVE_TYPES),
   from: z.string().min(1, 'Start is required'),
   to: z.string().min(1, 'End is required'),
-  note: z.string().max(500).optional(),
 }).refine((v) => !v.from || !v.to || v.to > v.from, { message: 'End must be after start', path: ['to'] })
   .refine((v) => !v.from || new Date(v.from).getTime() > Date.now() - 86_400_000, { message: 'Start cannot be in the past', path: ['from'] });
 type F = z.infer<typeof schema>;
@@ -52,14 +52,14 @@ export function MyLeave() {
           {leave.data.map((l) => (
             <Card key={l.id}><CardContent className="flex items-center gap-3 p-3">
               <div className="min-w-0 flex-1">
-                <p className="font-medium capitalize">{l.type.replace('_', ' ').toLowerCase()}</p>
+                <p className="font-medium capitalize">{l.type === 'UNKNOWN' ? 'Leave' : l.type.replace('_', ' ').toLowerCase()}</p>
                 <p className="text-xs text-muted-foreground">{fmtDayTime(l.from)} → {fmtDayTime(l.to)}</p>
                 {l.decisionNote && <p className="mt-1 text-xs">“{l.decisionNote}”</p>}
                 <p className="text-[11px] text-muted-foreground">Submitted {fmtRelative(l.submittedAt)}</p>
               </div>
               <div className="flex flex-col items-end gap-1.5">
                 <StatusBadge status={l.status} />
-                {l.status === 'PENDING' && <Button size="sm" variant="ghost" className="h-7" disabled={!online} onClick={() => setCancelling(l)}>Cancel</Button>}
+                {l.status === 'PENDING' && <Button size="sm" variant="ghost" className="h-7" endpoint="me.cancelLeave" disabled={!online} onClick={() => setCancelling(l)}>Cancel</Button>}
               </div>
             </CardContent></Card>
           ))}
@@ -74,19 +74,19 @@ export function MyLeave() {
 
 function RequestSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const req = useRequestLeave();
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<F>({ resolver: zodResolver(schema), defaultValues: { type: 'PERSONAL', from: '', to: '', note: '' } });
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<F>({ resolver: zodResolver(schema), defaultValues: { type: 'PERSONAL', from: '', to: '' } });
   useEffect(() => { if (open) reset(); }, [open, reset]);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto sm:mx-auto sm:max-w-lg sm:rounded-t-xl">
         <SheetHeader><SheetTitle>Request leave or book-off</SheetTitle><SheetDescription>Times in {TZ_LABEL}.</SheetDescription></SheetHeader>
-        <SheetBody><form noValidate className="space-y-4" onSubmit={handleSubmit(async (v) => { await req.mutateAsync({ body: { type: v.type, from: localInputToIso(v.from), to: localInputToIso(v.to), note: v.note || undefined } }); onOpenChange(false); })}>
+        <SheetBody><form noValidate className="space-y-4" onSubmit={handleSubmit(async (v) => { await req.mutateAsync({ body: leaveRequestPayload({ type: v.type, from: localInputToIso(v.from), to: localInputToIso(v.to) }) }); onOpenChange(false); })}>
           <Field label="Type" required htmlFor="ml-type"><NativeSelect id="ml-type" {...register('type')}>{LEAVE_TYPES.map((t) => <option key={t} value={t}>{t.replace('_', ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}</option>)}</NativeSelect></Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="From" required error={errors.from?.message} htmlFor="ml-from"><Input id="ml-from" type="datetime-local" {...register('from')} /></Field>
             <Field label="To" required error={errors.to?.message} htmlFor="ml-to"><Input id="ml-to" type="datetime-local" {...register('to')} /></Field>
           </div>
-          <Field label="Note for supervisor" error={errors.note?.message} htmlFor="ml-note"><Textarea id="ml-note" rows={3} {...register('note')} /></Field>
+          <Field label="Note for supervisor" htmlFor="ml-note" hint="Not supported by the backend yet"><Textarea id="ml-note" rows={2} disabled /></Field>
           <Button type="submit" size="lg" className="w-full" loading={req.isPending}>Submit request</Button>
         </form></SheetBody>
       </SheetContent>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FlaskConical, WifiOff, RefreshCw, Wifi, X } from 'lucide-react';
+import { FlaskConical, LockOpen, WifiOff, RefreshCw, Wifi, X } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { toast } from 'sonner';
 import { env } from '@/lib/env';
@@ -17,14 +17,21 @@ export function MockEnvironmentBanner() {
   return (
     <div role="status" className="no-print flex items-center justify-center gap-2 border-b border-amber-300/60 bg-amber-50 px-3 py-1 text-center text-[11px] font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
       <FlaskConical className="h-3.5 w-3.5 shrink-0" aria-hidden />
-      {env.apiMode === 'mock' ? (
-        <span><b>MOCK ENVIRONMENT</b> — all displayed data is synthetic development data. No calls or messages are sent to railway employees.</span>
-      ) : (
-        <span><b>HYBRID MODE</b> — endpoints in the Postman collection are configured for backend requests; screens badged <b>MOCK</b> use synthetic development data. Backend availability is shown by each screen.</span>
-      )}
+      <span><b>MOCK ENVIRONMENT</b> — all displayed data is synthetic development data. No calls or messages are sent to railway employees.</span>
       <button type="button" onClick={() => { sessionStorage.setItem('crewrail-mock-banner', 'hidden'); setHidden(true); }} className="ml-1 rounded p-0.5 hover:bg-amber-200/50" aria-label="Hide banner for this session">
         <X className="h-3 w-3" />
       </button>
+    </div>
+  );
+}
+
+/** Cannot be dismissed: anything typed here crosses the network unencrypted. */
+export function InsecureConnectionBanner() {
+  if (env.apiMode === 'mock' || !env.insecureApiHop) return null;
+  return (
+    <div role="status" className="no-print flex items-center justify-center gap-2 border-b border-amber-300/60 bg-amber-50 px-3 py-1 text-center text-[11px] font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+      <LockOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span><b>UNENCRYPTED CONNECTION</b> — this development backend uses plain HTTP. Enter synthetic data only, never real employee information.</span>
     </div>
   );
 }

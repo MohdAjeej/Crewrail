@@ -60,7 +60,7 @@ export function startLiveEvents(mockActive: boolean) {
     const h = (e: Event) => dispatch((e as CustomEvent<LiveEvent>).detail);
     window.addEventListener('crewrail:event', h);
     // The local mock emitter can invalidate caches but is not a backend event stream.
-    // Keep polling enabled so hybrid API data is refreshed from the server.
+    // Keep polling enabled, as in live mode.
     store.set({ mode: 'mock', connected: false });
     cleanups.push(() => window.removeEventListener('crewrail:event', h));
   } else {

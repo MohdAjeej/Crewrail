@@ -12,9 +12,10 @@ import { useOpenVacancies } from '@/features/vacancies/api';
 import { EligibleCrewList } from '@/features/vacancies/components/EligibleCrewList';
 import { CallPanel } from '@/features/calling/components/CallPanel';
 import { StartCallDialog } from '@/features/calling/components/StartCallDialog';
-import { useOverrides } from '@/features/calling/api';
+import { useOverrides, useSessionCalls } from '@/features/calling/api';
 import { useNotifications } from '@/features/common/api';
 import { useHotkeys, useOnline } from '@/hooks';
+import { endpointAvailable } from '@/lib/api/client';
 import { useLiveEvent } from '@/lib/realtime';
 import { usePermission } from '@/lib/auth/store';
 import { useUiStore } from '@/stores/ui';
@@ -25,8 +26,9 @@ import type { ReactNode } from 'react';
 import type { Vacancy } from '@/types/domain';
 import { EmployeeQuickView } from '../components/EmployeeQuickView';
 
+const CALLABLE = ['OPEN', 'ESCALATED', 'UNKNOWN'];
 type PanelKey = 'boards' | 'queue' | 'crew' | 'calls' | 'exceptions';
-const PRIORITY_WEIGHT: Record<string, number> = { CRITICAL: 0, HIGH: 1, NORMAL: 2, LOW: 3 };
+const PRIORITY_WEIGHT: Record<string, number> = { CRITICAL: 0, HIGH: 1, NORMAL: 2, LOW: 3, UNKNOWN: 2 };
 
 /** Exception-first: escalated, then critical/high and soonest. Pure presentation ordering — no eligibility logic. */
 function exceptionFirst(a: Vacancy, b: Vacancy) {
@@ -79,12 +81,14 @@ export function ControlRoomPage() {
   const queue = useMemo(() => {
     const s = search.toLowerCase();
     return (vacancies.data ?? [])
-      .filter((v) => (!terminalId || v.terminalId === terminalId) && (!priority || v.priority === priority) && (!s || `${v.id} ${v.jobName} ${v.trainNumber} ${v.position} ${v.boardName}`.toLowerCase().includes(s)))
+      .filter((v) => (!terminalId || !v.terminalId || v.terminalId === terminalId) && (!priority || v.priority === priority) && (!s || `${v.id} ${v.jobName} ${v.trainNumber} ${v.position} ${v.boardName}`.toLowerCase().includes(s)))
       .sort(exceptionFirst);
   }, [vacancies.data, terminalId, priority, search]);
   const selected = queue.find((v) => v.id === selectedId) ?? null;
   useEffect(() => { if (!selectedId && queue.length) setSelectedId(queue[0].id); }, [queue, selectedId]);
   useEffect(() => setCandidate(null), [selectedId]);
+  const sessionCall = useSessionCalls().find((c) => c.vacancyId === selected?.id);
+  const callId = selected?.activeCallId ?? sessionCall?.id;
 
   const move = (d: 1 | -1) => {
     if (!queue.length) return;
@@ -100,13 +104,13 @@ export function ControlRoomPage() {
     arrowdown: () => move(1),
     arrowup: () => move(-1),
     enter: () => selected && nav(`/vacancies/${selected.id}`),
-    c: () => { if (!selected) return; if (!online) return toast.error('Calling is disabled while offline'); if (!canCall) return toast.error('You do not have permission to start calls'); if (['OPEN', 'ESCALATED'].includes(selected.status)) setCallOpen(true); else toast.message('A call is already in progress for this vacancy'); },
+    c: () => { if (!selected) return; if (!online) return toast.error('Calling is disabled while offline'); if (!canCall) return toast.error('You do not have permission to start calls'); if (CALLABLE.includes(selected.status)) setCallOpen(true); else toast.message('A call is already in progress for this vacancy'); },
     '/': () => searchRef.current?.querySelector('input')?.focus(),
     '?': () => setHelpOpen(true),
     f: () => setFocus((f) => (f ? null : 'queue')),
   }, !anyDialog);
 
-  const exceptions = useExceptions();
+  const { items: exceptions, unavailable } = useExceptions();
 
   return (
     <div className="flex h-[calc(100dvh-8.5rem)] min-h-[640px] flex-col gap-3">
@@ -129,7 +133,7 @@ export function ControlRoomPage() {
         <div className="ml-auto flex items-center gap-2">
           {!online && <Badge tone="danger">Offline — calling disabled</Badge>}
           <Button variant="outline" size="sm" onClick={() => setHelpOpen(true)}><Keyboard /> Shortcuts</Button>
-          {canCall && <Button size="sm" disabled={!selected || !online || !['OPEN', 'ESCALATED'].includes(selected?.status ?? '')} onClick={() => setCallOpen(true)}><PhoneCall /> Call crew <kbd className="ml-1 rounded bg-primary-foreground/20 px-1 text-[10px]">C</kbd></Button>}
+          {canCall && <Button size="sm" disabled={!selected || !online || !CALLABLE.includes(selected?.status ?? '')} onClick={() => setCallOpen(true)}><PhoneCall /> Call crew <kbd className="ml-1 rounded bg-primary-foreground/20 px-1 text-[10px]">C</kbd></Button>}
         </div>
       </div>
 
@@ -144,10 +148,10 @@ export function ControlRoomPage() {
                     <button type="button" role="option" aria-selected={v.id === selectedId} data-vacancy={v.id} onClick={() => setSelectedId(v.id)} onDoubleClick={() => nav(`/vacancies/${v.id}`)}
                       className={cn('w-full rounded-lg border p-2.5 text-left transition-colors hover:bg-muted/60', v.id === selectedId && 'border-primary bg-primary/5 ring-1 ring-primary', v.status === 'ESCALATED' && 'border-l-4 border-l-destructive')}>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-sm font-semibold">{v.trainNumber ?? v.jobName}</span>
+                        <span className="truncate text-sm font-semibold">{v.trainNumber ?? v.jobName ?? v.jobId}</span>
                         <StatusBadge status={v.status} pulse={v.status === 'CALLING'} />
                       </div>
-                      <p className="truncate text-xs text-muted-foreground">{v.position} · {v.boardName}</p>
+                      <p className="truncate text-xs text-muted-foreground">{[v.position, v.boardName ?? v.boardId].filter(Boolean).join(' · ')}</p>
                       <div className="mt-1 flex items-center justify-between text-[11px]">
                         <span className={cn('tabular', m != null && m < 120 ? 'font-semibold text-destructive' : 'text-muted-foreground')}>{fmtDayTime(v.startAt)}{m != null && m > 0 ? ` · in ${fmtMinutes(m)}` : ''}</span>
                         <StatusBadge status={v.priority} dot={false} />
@@ -167,14 +171,17 @@ export function ControlRoomPage() {
         </Panel>
 
         <Panel k="calls" title="Live calling" icon={<PhoneCall />} focus={focus} setFocus={setFocus}>
-          {selected?.activeCallId ? <CallPanel callId={selected.activeCallId} showLink /> : (
+          {callId ? <CallPanel callId={callId} showLink /> : (
             <EmptyState title={selected ? 'No call for this vacancy' : 'Select a vacancy'} description={selected && canCall ? 'Press C or use “Call crew” to start.' : undefined} compact />
           )}
         </Panel>
 
         <Panel k="boards" title="Boards" icon={<ListOrdered />} sources={['boards.get']} focus={focus} setFocus={setFocus}
-          actions={<NativeSelect aria-label="Board" className="h-7 w-48 text-xs" value={boardId} onChange={(e) => setBoardId(e.target.value)}>{(boards.data ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</NativeSelect>}>
-          {board.isLoading ? <TableSkeleton rows={5} cols={3} /> : board.isError ? <ErrorState error={board.error} compact /> : !board.data?.members.length ? <EmptyState title="Board is empty" compact /> : (
+          actions={endpointAvailable('boards.list')
+            ? <NativeSelect aria-label="Board" className="h-7 w-48 text-xs" value={boardId} onChange={(e) => setBoardId(e.target.value)}>{(boards.data ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</NativeSelect>
+            : <SearchInput value={boardId} onChange={(v) => setBoardId(v.trim())} placeholder="Enter board ID" className="w-48" delay={600} />}>
+          {!boardId && !endpointAvailable('boards.list') ? <EmptyState title="Enter a board ID" description="The backend cannot list boards yet." compact /> :
+          board.isLoading ? <TableSkeleton rows={5} cols={3} /> : board.isError ? <ErrorState error={board.error} compact /> : !board.data?.members.length ? <EmptyState title="Board is empty" compact /> : (
             <ol className="divide-y text-sm">
               {board.data.members.slice(0, 40).map((m) => (
                 <li key={m.employeeId}>
@@ -202,7 +209,7 @@ export function ControlRoomPage() {
                 </li>
               ))}
             </ul>
-          ) : <EmptyState title="No exceptions" compact />}
+          ) : unavailable ? <EmptyState title="Not available yet" description="The backend does not provide notifications or a list of override requests." compact /> : <EmptyState title="No exceptions" compact />}
         </Panel>
       </div>
 
@@ -230,8 +237,9 @@ export function ControlRoomPage() {
 function useExceptions() {
   const notifications = useNotifications();
   const overrides = useOverrides('PENDING');
-  return useMemo(() => [
+  const items = useMemo(() => [
     ...(overrides.data ?? []).filter((o) => o.status === 'PENDING').map((o) => ({ id: o.id, title: `Override pending — ${o.employeeName ?? o.employeeId}`, body: `${o.reasonCode.replace(/_/g, ' ')} · ${fmtRelative(o.requestedAt)}`, href: '/approvals', critical: !!o.hardStop })),
     ...(notifications.data ?? []).filter((n) => n.severity !== 'INFO').map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href ?? '#', critical: n.severity === 'CRITICAL' })),
   ].slice(0, 12), [notifications.data, overrides.data]);
+  return { items, unavailable: notifications.isError && overrides.isError };
 }

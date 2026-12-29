@@ -53,10 +53,11 @@ function buildSchema(fields: FieldDef[]) {
 }
 
 export function EntityForm<E extends EntityKey>({ entity, open, onOpenChange, record }: { entity: E; open: boolean; onOpenChange: (o: boolean) => void; record?: EntityMap[E] }) {
-  const cfg = ENTITY_CONFIG[entity] as unknown as { singular: string; fields: FieldDef[]; defaults: Record<string, unknown> };
+  const cfg = ENTITY_CONFIG[entity] as unknown as { singular: string; fields: FieldDef[]; defaults: Record<string, unknown>; createFields?: string[] };
+  const unsupported = (key: string) => !record && !!cfg.createFields && !cfg.createFields.includes(key);
   const options = useOptions();
   const save = useSaveMaster(entity);
-  const schema = useMemo(() => buildSchema(cfg.fields), [cfg.fields]);
+  const schema = useMemo(() => buildSchema(cfg.fields.map((f) => (!record && cfg.createFields && !cfg.createFields.includes(f.key) ? { ...f, required: false } : f))), [cfg.fields, cfg.createFields, record]);
   const toForm = (r?: Record<string, unknown>) =>
     Object.fromEntries(
       cfg.fields.map((f) => {
@@ -101,9 +102,9 @@ export function EntityForm<E extends EntityKey>({ entity, open, onOpenChange, re
             <FormGrid>
               {cfg.fields.map((f) => {
                 const id = `m-${f.key}`;
-                const disabled = !!record && f.immutable;
+                const disabled = (!!record && f.immutable) || unsupported(f.key);
                 return (
-                  <Field key={f.key} label={f.label} required={f.required} error={err(f.key)} hint={f.hint} htmlFor={id} className={cn(f.full && 'sm:col-span-2')}>
+                  <Field key={f.key} label={f.label} required={f.required && !unsupported(f.key)} error={err(f.key)} hint={unsupported(f.key) ? 'Not supported by the backend yet' : f.hint} htmlFor={id} className={cn(f.full && 'sm:col-span-2')}>
                     {f.type === 'select' ? (
                       <NativeSelect id={id} {...register(f.key)} disabled={disabled}>
                         <option value="">{f.required ? 'Select…' : 'None'}</option>
@@ -125,7 +126,7 @@ export function EntityForm<E extends EntityKey>({ entity, open, onOpenChange, re
           </SheetBody>
           <SheetFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={save.isPending}>{record ? 'Save changes' : `Create ${cfg.singular.toLowerCase()}`}</Button>
+            <Button type="submit" endpoint={endpoint} loading={save.isPending}>{record ? 'Save changes' : `Create ${cfg.singular.toLowerCase()}`}</Button>
           </SheetFooter>
         </form>
       </SheetContent>

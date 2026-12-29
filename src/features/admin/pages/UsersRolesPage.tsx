@@ -38,7 +38,7 @@ export function UsersRolesPage() {
 
 function UsersTab() {
   const q = useUsers();
-  const me = useAuthStore((s) => s.user?.actorId);
+  const me = useAuthStore((s) => s.user?.userId);
   const [role, setRole] = useState('');
   const [status, setStatus] = useState('');
   const [editing, setEditing] = useState<AppUser | null>(null);
@@ -55,8 +55,8 @@ function UsersTab() {
     { accessorKey: 'lastSignIn', header: 'Last sign-in', cell: ({ getValue }) => (getValue() ? fmtRelative(getValue() as string) : 'Never') },
     { id: 'actions', header: () => <span className="sr-only">Actions</span>, enableSorting: false, cell: ({ row: { original: u } }) => (
       <div className="flex gap-1">
-        <Button size="sm" variant="ghost" className="h-7" onClick={() => setEditing(u)}>Edit</Button>
-        <Button size="sm" variant="ghost" className="h-7" disabled={u.id === me} title={u.id === me ? 'You cannot disable yourself' : undefined} onClick={() => setToggle(u)}>{u.status === 'DISABLED' ? 'Enable' : 'Disable'}</Button>
+        <Button endpoint="admin.updateUser" size="sm" variant="ghost" className="h-7" onClick={() => setEditing(u)}>Edit</Button>
+        <Button endpoint="admin.updateUser" size="sm" variant="ghost" className="h-7" disabled={u.id === me} title={u.id === me ? 'You cannot disable yourself' : undefined} onClick={() => setToggle(u)}>{u.status === 'DISABLED' ? 'Enable' : 'Disable'}</Button>
       </div>
     ) },
   ], [me]);
@@ -64,7 +64,7 @@ function UsersTab() {
     <>
       <DataTable columns={columns} data={rows} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} getRowId={(u) => u.id} searchable exportName="users" caption="Users"
         toolbar={<><FilterSelect label="Role" value={role} onChange={setRole} options={ROLE_ORDER.map((r) => ({ value: r, label: ROLES[r].label }))} /><FilterSelect label="Status" value={status} onChange={setStatus} options={['ACTIVE', 'INVITED', 'DISABLED'].map((s) => ({ value: s, label: s.toLowerCase() }))} /></>}
-        actions={<Button onClick={() => setInviting(true)}><UserPlus /> Provision user</Button>} />
+        actions={<Button endpoint="admin.inviteUser" onClick={() => setInviting(true)}><UserPlus /> Provision user</Button>} />
       <UserDialog user={editing} open={!!editing || inviting} onClose={() => { setEditing(null); setInviting(false); }} />
       <ConfirmDialog open={!!toggle} onOpenChange={(o) => !o && setToggle(null)} title={`${toggle?.status === 'DISABLED' ? 'Enable' : 'Disable'} ${toggle?.name}?`} description={toggle?.status === 'DISABLED' ? 'The user regains access at next sign-in.' : 'The user loses access to CrewRail immediately. Their Entra ID account is not affected.'} confirmLabel={toggle?.status === 'DISABLED' ? 'Enable' : 'Disable'} destructive={toggle?.status !== 'DISABLED'} requireReason loading={update.isPending}
         onConfirm={async ({ reason }) => { await update.mutateAsync({ params: { id: toggle!.id }, body: { status: toggle!.status === 'DISABLED' ? 'ACTIVE' : 'DISABLED', reason } }); setToggle(null); }} />
@@ -138,7 +138,7 @@ function MatrixTab() {
       <CardHeader className="flex-row flex-wrap items-center gap-2 space-y-0">
         <div className="mr-auto"><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Permission matrix</CardTitle><CardDescription>The UI uses these to show or hide features; the backend authorizes every request independently.</CardDescription></div>
         <MockBadge sources={['admin.updateRole']} />
-        {canEdit && changed.length > 0 && <><Button variant="ghost" onClick={() => setDraft(Object.fromEntries(q.data!.map((r) => [r.key, [...r.permissions]])))}>Discard</Button><Button onClick={() => setConfirm(true)}>Save {changed.length} role(s)</Button></>}
+        {canEdit && changed.length > 0 && <><Button variant="ghost" onClick={() => setDraft(Object.fromEntries(q.data!.map((r) => [r.key, [...r.permissions]])))}>Discard</Button><Button endpoint="admin.updateRole" onClick={() => setConfirm(true)}>Save {changed.length} role(s)</Button></>}
       </CardHeader>
       <CardContent className="overflow-x-auto p-0">
         <table className="w-full min-w-[860px] text-sm">

@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Can, ConfirmDialog, DescriptionList, EmptyState, ErrorState, MockBadge, PageHeader, QueryState, StatusBadge, TableSkeleton, Timeline } from '@/components/common';
 import { CallPanel } from '@/features/calling/components/CallPanel';
 import { StartCallDialog } from '@/features/calling/components/StartCallDialog';
+import { useSessionCalls } from '@/features/calling/api';
 import { useLiveEvent } from '@/lib/realtime';
 import { useOnline } from '@/hooks';
 import { fmtDateTime, fmtMinutes, fmtRelative } from '@/lib/format';
@@ -22,12 +23,15 @@ export function VacancyDetailPage() {
   const [confirm, setConfirm] = useState<'cancel' | 'escalate' | null>(null);
   const cancel = useCancelVacancy();
   const escalate = useEscalateVacancy();
+  const sessionCall = useSessionCalls().find((c) => c.vacancyId === id);
 
   if (q.isLoading) return <TableSkeleton rows={8} cols={3} />;
   if (q.isError || !q.data) return <ErrorState error={q.error ?? new Error('Vacancy not found')} onRetry={() => q.refetch()} />;
   const v = q.data;
-  const open = ['OPEN', 'ESCALATED'].includes(v.status);
-  const live = ['OPEN', 'CALLING', 'ESCALATED'].includes(v.status);
+  const open = ['OPEN', 'ESCALATED', 'UNKNOWN'].includes(v.status);
+  const live = open || v.status === 'CALLING';
+  // The open list may not say which call is running, so fall back to the one started here.
+  const callId = v.activeCallId ?? sessionCall?.id;
 
   return (
     <div className="space-y-5">
@@ -35,12 +39,12 @@ export function VacancyDetailPage() {
       <PageHeader
         title={`${v.trainNumber ?? v.jobName ?? v.jobId} · ${v.position ?? 'Vacancy'}`}
         description={`${v.id} · ${v.boardName ?? v.boardId}`}
-        sources={['vacancies.get']}
+        sources={['vacancies.listOpen']}
         meta={<span className="flex items-center gap-2"><StatusBadge status={v.status} pulse={v.status === 'CALLING'} /><StatusBadge status={v.priority} />{v.escalationLevel ? <Badge tone="danger">Escalation L{v.escalationLevel}</Badge> : null}</span>}
         actions={
           <div className="flex flex-wrap gap-2">
-            {live && <Can permission="vacancies:write"><Button variant="ghost" className="text-destructive" onClick={() => setConfirm('cancel')} disabled={!online}><Ban /> Cancel</Button></Can>}
-            {live && <Can permission="vacancies:write"><Button variant="outline" onClick={() => setConfirm('escalate')} disabled={!online}><Siren /> Escalate</Button></Can>}
+            {live && <Can permission="vacancies:write"><Button variant="ghost" className="text-destructive" endpoint="vacancies.cancel" onClick={() => setConfirm('cancel')} disabled={!online}><Ban /> Cancel</Button></Can>}
+            {live && <Can permission="vacancies:write"><Button variant="outline" endpoint="vacancies.escalate" onClick={() => setConfirm('escalate')} disabled={!online}><Siren /> Escalate</Button></Can>}
             {open && <Can permission="calls:initiate"><Button onClick={() => setCallOpen(true)} disabled={!online} title={!online ? 'Calling is disabled offline' : undefined}><PhoneCall /> Start call</Button></Can>}
           </div>
         }
@@ -54,7 +58,7 @@ export function VacancyDetailPage() {
                 { label: 'Starts', value: fmtDateTime(v.startAt) },
                 { label: 'Expected duration', value: fmtMinutes(v.expectedMinutes) },
                 { label: 'Terminal', value: v.terminalName ?? '—' },
-                { label: 'Board', value: v.boardName ? <Link className="text-primary hover:underline" to={`/boards/${v.boardId}`}>{v.boardName}</Link> : v.boardId },
+                { label: 'Board', value: v.boardId ? <Link className="text-primary hover:underline" to={`/boards/${v.boardId}`}>{v.boardName ?? v.boardId}</Link> : '—' },
                 { label: 'Required qualifications', value: <div className="flex flex-wrap gap-1">{v.requiredQualifications.map((q) => <Badge key={q} tone="outline">{q}</Badge>)}</div> },
                 { label: 'Reason', value: v.reason ?? '—' },
                 { label: 'Created', value: fmtRelative(v.createdAt) },
@@ -73,7 +77,7 @@ export function VacancyDetailPage() {
         </Card>
         <Card>
           <CardHeader><CardTitle>Calling</CardTitle><CardDescription>Live attempts and outcomes for this vacancy.</CardDescription></CardHeader>
-          <CardContent>{v.activeCallId ? <CallPanel callId={v.activeCallId} showLink /> : <EmptyState title="No call started" description={open ? 'Start a call to contact eligible crew.' : undefined} compact />}</CardContent>
+          <CardContent>{callId ? <CallPanel callId={callId} showLink /> : <EmptyState title="No call to show" description={open ? 'Start a call to contact eligible crew.' : undefined} compact />}</CardContent>
         </Card>
       </div>
       <StartCallDialog vacancy={v} open={callOpen} onOpenChange={setCallOpen} onStarted={() => q.refetch()} />

@@ -1,19 +1,20 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { request } from '@/lib/api/client';
-import { useApiItem, useApiList, useApiMutation } from '@/lib/api/hooks';
+import { endpointAvailable, request } from '@/lib/api/client';
+import { numberOrNull, sendOnce, useApiItem, useApiList, useApiMutation } from '@/lib/api/hooks';
+import { employeePayload, qualificationsPayload, seniorityPayload } from '@/lib/api/payloads';
 import type { Assignment, AttendanceRecord, Employee, EmployeeHistoryEntry, EmployeeInput, LeaveRequest } from '@/types/domain';
 
 /** Adapter: backend returns { id, number, name, craft, seniorityDate, seniorityRank, qualifications }; extra fields are optional. */
 export function normalizeEmployee(input: object): Employee {
   const raw = input as Partial<Employee> & Record<string, unknown>;
   return {
-    id: String(raw.id ?? raw.number ?? ''),
+    id: String(raw.id ?? ''),
     number: String(raw.number ?? raw.employeeNumber ?? ''),
     name: String(raw.name ?? ''),
     craft: String(raw.craft ?? ''),
     seniorityDate: String(raw.seniorityDate ?? ''),
-    seniorityRank: Number(raw.seniorityRank ?? 0),
+    seniorityRank: numberOrNull(raw.seniorityRank),
     qualifications: Array.isArray(raw.qualifications) ? (raw.qualifications as string[]) : [],
     email: raw.email,
     phone: raw.phone,
@@ -21,8 +22,8 @@ export function normalizeEmployee(input: object): Employee {
     homeTerminalId: raw.homeTerminalId,
     homeTerminalName: raw.homeTerminalName,
     joiningDate: raw.joiningDate,
-    status: raw.status ?? 'ACTIVE',
-    availability: raw.availability ?? 'AVAILABLE',
+    status: raw.status ?? 'UNKNOWN',
+    availability: raw.availability ?? 'UNKNOWN',
     contactPreferences: raw.contactPreferences,
     restrictions: Array.isArray(raw.restrictions) ? raw.restrictions : [],
   };
@@ -39,29 +40,50 @@ export const useEmployeeBoards = (id: string) => useApiList<{ boardId: string; b
 /**
  * Save employee. Uses the available backend endpoints where they exist:
  * create → POST /api/employees; seniority → PUT …/seniority; qualifications → PUT …/qualifications;
- * remaining profile fields → PUT /api/employees/:id (proposed).
+ * remaining profile fields → PUT /api/employees/:id (proposed, so skipped while the backend lacks it).
  */
+export const PROFILE_UPDATE_AVAILABLE = endpointAvailable('employees.update');
 export function useSaveEmployee() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ original, values, reason, effectiveFrom }: { original?: Employee; values: EmployeeInput; reason?: string; effectiveFrom?: string }) => {
-      if (!original) return normalizeEmployee(await request<Employee>('employees.create', { body: values }));
+    mutationFn: (vars: { original?: Employee; values: EmployeeInput; reason?: string; effectiveFrom?: string }) => sendOnce('employees.save', vars, async () => {
+      const { original, values, reason, effectiveFrom } = vars;
+      if (!original) return normalizeEmployee(await request<Employee>('employees.create', { body: employeePayload({ ...values, seniorityRank: values.seniorityRank as number }) }));
       const id = original.id;
-      if (values.seniorityDate !== original.seniorityDate || values.seniorityRank !== original.seniorityRank)
-        await request('employees.updateSeniority', { params: { id }, body: { seniorityDate: values.seniorityDate, seniorityRank: values.seniorityRank } });
+      if (values.seniorityRank != null && (values.seniorityDate !== original.seniorityDate || values.seniorityRank !== original.seniorityRank))
+        await request('employees.updateSeniority', { params: { id }, body: seniorityPayload({ seniorityDate: values.seniorityDate, seniorityRank: values.seniorityRank }) });
       if ([...values.qualifications].sort().join() !== [...original.qualifications].sort().join())
-        await request('employees.updateQualifications', { params: { id }, body: { qualifications: values.qualifications } });
+        await request('employees.updateQualifications', { params: { id }, body: qualificationsPayload(values.qualifications) });
       const { seniorityDate: _sd, seniorityRank: _sr, qualifications: _q, ...rest } = values;
       const changed = Object.entries(rest).some(([k, v]) => JSON.stringify(v ?? null) !== JSON.stringify((original as unknown as Record<string, unknown>)[k] ?? null));
-      if (changed) await request('employees.update', { params: { id }, body: { ...rest, reason, effectiveFrom } });
+      if (changed && PROFILE_UPDATE_AVAILABLE) await request('employees.update', { params: { id }, body: { ...rest, reason, effectiveFrom } });
       return normalizeEmployee(await request<Employee>('employees.get', { params: { id } }));
-    },
+    }),
+    // Also refresh after a failure: seniority may have been saved before qualifications failed.
+    onSettled: () => ['employees', 'boards', 'vacancies', 'seniority', 'dashboard'].forEach((k) => void qc.invalidateQueries({ queryKey: [k] })),
     onSuccess: (e, v) => {
-      qc.invalidateQueries({ queryKey: ['employees'] });
       toast.success(v.original ? `${e.name} updated` : `${e.name} created`);
     },
   });
 }
 
-export const useBulkImport = () =>
-  useApiMutation<{ processed?: number; rejected?: number; errors?: { row: number; message: string }[] }>('integration.bulkEmployees', { invalidate: [['employees']] });
+export interface ImportResult {
+  /** null when the backend did not report the count. */
+  processed: number | null;
+  rejected: number | null;
+  errors: string[];
+}
+/** The collection has no response example, so only fields that are really present are reported. */
+export function normalizeImportResult(raw: unknown): ImportResult {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const list = Array.isArray(r.errors) ? r.errors : Array.isArray(r.rejected) ? r.rejected : [];
+  const errors = list.map((e) => {
+    if (e === null || typeof e !== 'object') return String(e);
+    const o = e as Record<string, unknown>;
+    const where = o.externalId ?? (o.row !== undefined ? `Row ${String(o.row)}` : undefined);
+    const why = o.message ?? o.error ?? o.reason ?? JSON.stringify(o);
+    return [where, why].filter((x) => x !== undefined).map(String).join(': ');
+  });
+  return { processed: numberOrNull(r.processed), rejected: Array.isArray(r.rejected) ? r.rejected.length : numberOrNull(r.rejected), errors };
+}
+export const useBulkImport = () => useApiMutation<unknown>('integration.bulkEmployees', { invalidate: [['employees'], ['dashboard']] });

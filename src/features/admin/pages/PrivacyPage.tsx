@@ -41,7 +41,7 @@ function Requests() {
     { accessorKey: 'dueAt', header: 'Due', cell: ({ row: { original: r } }) => { const late = new Date(r.dueAt).getTime() < now && !['COMPLETED', 'REJECTED'].includes(r.status); return <span className={cn(late && 'font-semibold text-destructive')}>{fmtDate(r.dueAt)}{late && ' · overdue'}</span>; } },
     { accessorKey: 'status', header: 'Status', cell: ({ getValue }) => <StatusBadge status={getValue() as string} /> },
     { id: 'act', header: () => <span className="sr-only">Actions</span>, enableSorting: false, cell: ({ row: { original: r } }) => (
-      <div className="flex gap-1">{NEXT[r.status].map((s) => <Button key={s} size="sm" variant={s === 'REJECTED' ? 'ghost' : 'outline'} className="h-7" disabled={update.isPending} onClick={() => update.mutate({ params: { id: r.id }, body: { status: s } })}>{s === 'IN_REVIEW' ? 'Start review' : s === 'COMPLETED' ? 'Complete' : 'Reject'}</Button>)}</div>
+      <div className="flex gap-1">{NEXT[r.status].map((s) => <Button endpoint="privacy.updateRequest" key={s} size="sm" variant={s === 'REJECTED' ? 'ghost' : 'outline'} className="h-7" disabled={update.isPending} onClick={() => update.mutate({ params: { id: r.id }, body: { status: s } })}>{s === 'IN_REVIEW' ? 'Start review' : s === 'COMPLETED' ? 'Complete' : 'Reject'}</Button>)}</div>
     ) },
   ], [now, update]);
   const open = (q.data ?? []).filter((r) => !['COMPLETED', 'REJECTED'].includes(r.status));
@@ -90,7 +90,7 @@ function Holds() {
   ], []);
   return (
     <>
-      <DataTable columns={columns} data={q.data} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} getRowId={(h) => h.id} caption="Legal holds" actions={<Button onClick={() => setOpen(true)}><Plus /> Place hold</Button>} />
+      <DataTable columns={columns} data={q.data} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} getRowId={(h) => h.id} caption="Legal holds" actions={<Button endpoint="privacy.createHold" onClick={() => setOpen(true)}><Plus /> Place hold</Button>} />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Place legal hold</DialogTitle><DialogDescription>Suspends retention deletion for the records in scope until released by legal.</DialogDescription></DialogHeader>
@@ -99,7 +99,7 @@ function Holds() {
             <Field label="Scope type" htmlFor="lh-type"><NativeSelect id="lh-type" value={scopeType} onChange={(e) => setScopeType(e.target.value)}><option>Employee</option><option>Terminal</option><option>Date range</option><option>Incident</option></NativeSelect></Field>
             <Field label="Scope detail" required htmlFor="lh-scope" hint="e.g. employee number, terminal, or 2026-01-01 to 2026-03-31"><Textarea id="lh-scope" rows={2} value={scope} onChange={(e) => setScope(e.target.value)} /></Field>
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button disabled={name.trim().length < 3 || scope.trim().length < 3} loading={create.isPending} onClick={async () => { await create.mutateAsync({ body: { name, scope: `${scopeType}: ${scope}` } }); setName(''); setScope(''); setOpen(false); }}>Place hold</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button endpoint="privacy.createHold" disabled={name.trim().length < 3 || scope.trim().length < 3} loading={create.isPending} onClick={async () => { await create.mutateAsync({ body: { name, scope: `${scopeType}: ${scope}` } }); setName(''); setScope(''); setOpen(false); }}>Place hold</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </>

@@ -9,6 +9,7 @@ import { Field, FormGrid } from '@/components/common';
 import { useTerminals } from '@/features/master-data/api';
 import { BOARD_TYPES, CRAFTS } from '@/lib/constants';
 import type { Board } from '@/types/domain';
+import { boardPayload } from '@/lib/api/payloads';
 import { useCreateBoard, useUpdateBoard } from '../api';
 
 const schema = z.object({
@@ -21,20 +22,24 @@ const schema = z.object({
 });
 type V = z.infer<typeof schema>;
 
-export const ORDERING_LABEL: Record<Board['ordering'], string> = { FIFO: 'First in, first out', SENIORITY: 'Seniority', ROTATION: 'Rotation' };
+export const ORDERING_LABEL: Record<Board['ordering'], string> = { FIFO: 'First in, first out', SENIORITY: 'Seniority', ROTATION: 'Rotation', UNKNOWN: 'Not provided' };
 
-export function BoardForm({ open, onOpenChange, board }: { open: boolean; onOpenChange: (o: boolean) => void; board?: Board }) {
+const known = <T extends string>(v?: T) => (v === 'UNKNOWN' ? undefined : (v as Exclude<T, 'UNKNOWN'> | undefined));
+
+export function BoardForm({ open, onOpenChange, board, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; board?: Board; onCreated?: (id: string) => void }) {
   const terminals = useTerminals();
   const create = useCreateBoard();
   const update = useUpdateBoard();
-  const defaults = (): V => ({ name: board?.name ?? '', terminalId: board?.terminalId ?? '', ordering: board?.ordering ?? 'FIFO', type: board?.type ?? 'SPARE', craft: board?.craft ?? '', status: (board?.status as V['status']) ?? 'ACTIVE' });
+  const defaults = (): V => ({ name: board?.name ?? '', terminalId: board?.terminalId ?? '', ordering: known(board?.ordering) ?? 'FIFO', type: known(board?.type) ?? 'SPARE', craft: board?.craft ?? '', status: known(board?.status) ?? 'ACTIVE' });
   const { register, handleSubmit, reset, formState: { errors } } = useForm<V>({ resolver: zodResolver(schema), defaultValues: defaults() });
   useEffect(() => { if (open) reset(defaults()); }, [open, board]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = handleSubmit(async (v) => {
-    const payload = { ...v, craft: v.craft || undefined };
-    if (board) await update.mutateAsync({ params: { id: board.id }, body: payload });
-    else await create.mutateAsync({ body: payload });
+    if (board) await update.mutateAsync({ params: { id: board.id }, body: { ...v, craft: v.craft || undefined } });
+    else {
+      const created = await create.mutateAsync({ body: boardPayload(v) });
+      onCreated?.(created?.id ?? '');
+    }
     onOpenChange(false);
   });
 
@@ -56,8 +61,8 @@ export function BoardForm({ open, onOpenChange, board }: { open: boolean; onOpen
                 {(terminals.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </NativeSelect>
             </Field>
-            <Field label="Board type" required htmlFor="b-type">
-              <NativeSelect id="b-type" {...register('type')}>
+            <Field label="Board type" htmlFor="b-type" hint={board ? undefined : 'Not supported by the backend yet'}>
+              <NativeSelect id="b-type" {...register('type')} disabled={!board}>
                 {BOARD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </NativeSelect>
             </Field>
@@ -66,8 +71,8 @@ export function BoardForm({ open, onOpenChange, board }: { open: boolean; onOpen
                 {(['FIFO', 'SENIORITY', 'ROTATION'] as const).map((o) => <option key={o} value={o}>{ORDERING_LABEL[o]}</option>)}
               </NativeSelect>
             </Field>
-            <Field label="Classification" htmlFor="b-craft">
-              <NativeSelect id="b-craft" {...register('craft')}>
+            <Field label="Classification" htmlFor="b-craft" hint={board ? undefined : 'Not supported by the backend yet'}>
+              <NativeSelect id="b-craft" {...register('craft')} disabled={!board}>
                 <option value="">Any</option>
                 {CRAFTS.map((c) => <option key={c}>{c}</option>)}
               </NativeSelect>
@@ -83,7 +88,7 @@ export function BoardForm({ open, onOpenChange, board }: { open: boolean; onOpen
           </FormGrid>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={create.isPending || update.isPending}>{board ? 'Save configuration' : 'Create board'}</Button>
+            <Button type="submit" endpoint={board ? 'boards.update' : 'boards.create'} loading={create.isPending || update.isPending}>{board ? 'Save configuration' : 'Create board'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

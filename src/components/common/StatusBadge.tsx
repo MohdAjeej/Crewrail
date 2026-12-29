@@ -34,7 +34,7 @@ const TONES: Record<string, BadgeTone> = {
   INFO: 'info', IMPORTANT: 'warning',
 };
 
-const LABELS: Record<string, string> = { HARD_STOP: 'Hard stop', NO_ANSWER: 'No answer', ON_DUTY: 'On duty', AWARDS_PREVIEWED: 'Awards previewed', IN_PROGRESS: 'In progress', AWAITING_APPROVAL: 'Awaiting approval' };
+const LABELS: Record<string, string> = { UNKNOWN: 'Not provided', HARD_STOP: 'Hard stop', NO_ANSWER: 'No answer', ON_DUTY: 'On duty', AWARDS_PREVIEWED: 'Awards previewed', IN_PROGRESS: 'In progress', AWAITING_APPROVAL: 'Awaiting approval' };
 
 const DOT: Partial<Record<BadgeTone, string>> = {
   success: 'bg-success', warning: 'bg-warning', danger: 'bg-destructive', info: 'bg-primary', cyan: 'bg-cyan', neutral: 'bg-muted-foreground',

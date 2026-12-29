@@ -32,7 +32,7 @@ export function SupervisorDashboard() {
         <KpiCard label="Time records to approve" value={attendance.isError ? '—' : pendingTime} icon={<ClipboardCheck />} loading={attendance.isLoading} error={attendance.isError} href="/attendance" />
         <KpiCard label="Available crew" value={r?.availableCrew ?? '—'} icon={<Users />} tone="success" loading={d.isLoading} error={d.isError} />
         <KpiCard label="On duty" value={r?.onDutyCrew ?? '—'} icon={<HeartPulse />} loading={d.isLoading} error={d.isError} />
-        <KpiCard label="Compliance alerts" value={r?.complianceAlerts ?? '—'} icon={<AlertTriangle />} tone={!r || r.complianceAlerts ? 'danger' : 'success'} loading={d.isLoading} error={d.isError} href="/duty-rest" />
+        <KpiCard label="Compliance alerts" value={r?.complianceAlerts ?? '—'} icon={<AlertTriangle />} tone={r?.complianceAlerts == null ? 'default' : r.complianceAlerts ? 'danger' : 'success'} loading={d.isLoading} error={d.isError} href="/duty-rest" />
       </div>
       <div className="grid gap-4 xl:grid-cols-3">
         <PendingApprovals className="xl:col-span-1" limit={6} />

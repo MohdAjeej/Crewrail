@@ -28,7 +28,7 @@ export function IntegrationDetailPage() {
     <div className="space-y-5">
       <Button asChild variant="ghost" size="sm" className="-ml-2"><Link to="/integrations"><ArrowLeft /> Integration hub</Link></Button>
       <PageHeader title={i.name} description={i.description} sources={['integrations.list']} meta={<StatusBadge status={i.status} />}
-        actions={canAdmin && <Button variant="outline" loading={test.isPending} onClick={() => test.mutate({ params: { key: i.key } })}><PlugZap /> Test connection</Button>} />
+        actions={canAdmin && <Button endpoint="integrations.test" variant="outline" loading={test.isPending} onClick={() => test.mutate({ params: { key: i.key } })}><PlugZap /> Test connection</Button>} />
       {test.data && (
         <Card className={test.data.ok ? 'border-success/40' : 'border-destructive/40'}><CardContent className="flex flex-wrap items-center gap-3 p-3 text-sm">
           <StatusBadge status={test.data.ok ? 'SUCCESS' : 'FAILED'} label={test.data.ok ? 'Reachable' : 'Unreachable'} /><span className="tabular">{test.data.latencyMs} ms</span><span className="text-muted-foreground">{test.data.message}</span><MockBadge sources={['integrations.test']} />
@@ -70,7 +70,7 @@ function Config({ i, canEdit }: { i: Integration; canEdit: boolean }) {
                 : <Input id={`cfg-${k}`} disabled={!canEdit || String(v).includes('server-side')} type={typeof v === 'number' ? 'number' : 'text'} value={String(draft[k] ?? '')} onChange={(e) => setDraft({ ...draft, [k]: typeof v === 'number' ? Number(e.target.value) : e.target.value })} />}
             </Field>
           ))}
-          {canEdit && <div className="flex justify-end gap-2"><Button variant="ghost" disabled={!dirty} onClick={() => setDraft(Object.fromEntries(visible))}>Reset</Button><Button disabled={!dirty} loading={save.isPending} onClick={() => save.mutate({ params: { key: i.key }, body: Object.fromEntries(Object.entries(draft).filter(([k]) => !isSecretKey(k))) })}>Save configuration</Button></div>}
+          {canEdit && <div className="flex justify-end gap-2"><Button variant="ghost" disabled={!dirty} onClick={() => setDraft(Object.fromEntries(visible))}>Reset</Button><Button endpoint="integrations.updateConfig" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate({ params: { key: i.key }, body: Object.fromEntries(Object.entries(draft).filter(([k]) => !isSecretKey(k))) })}>Save configuration</Button></div>}
         </CardContent>
       </Card>
       <Card>
@@ -117,7 +117,7 @@ function Mapping({ integrationKey, canEdit }: { integrationKey: string; canEdit:
         {canEdit && (
           <div className="flex items-center justify-between pt-2">
             <Button variant="outline" size="sm" onClick={() => setRows((r) => [...r, { source: '', target: '', transform: 'NONE', required: false }])}><Plus /> Add mapping</Button>
-            <div className="flex gap-2"><Button variant="ghost" disabled={!dirty} onClick={() => setRows(q.data!.map((m) => ({ ...m })))}>Reset</Button><Button disabled={!dirty || invalid} loading={save.isPending} onClick={() => save.mutate({ params: { key: integrationKey }, body: rows })}>Save mappings</Button></div>
+            <div className="flex gap-2"><Button variant="ghost" disabled={!dirty} onClick={() => setRows(q.data!.map((m) => ({ ...m })))}>Reset</Button><Button endpoint="integrations.updateMappings" disabled={!dirty || invalid} loading={save.isPending} onClick={() => save.mutate({ params: { key: integrationKey }, body: rows })}>Save mappings</Button></div>
           </div>
         )}
       </CardContent>

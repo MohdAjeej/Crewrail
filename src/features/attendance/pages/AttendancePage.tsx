@@ -20,8 +20,8 @@ function ApproveButtons({ id, kind, status }: { id: string; kind: string; status
   if (!can || status !== 'PENDING') return <StatusBadge status={status} />;
   return (
     <div className="flex gap-1">
-      <Button size="icon-sm" variant="ghost" className="text-success" aria-label="Approve" disabled={decide.isPending} onClick={(e) => { e.stopPropagation(); decide.mutate({ params: { id }, body: { approved: true, kind } }); }}><Check /></Button>
-      <Button size="icon-sm" variant="ghost" className="text-destructive" aria-label="Reject" disabled={decide.isPending} onClick={(e) => { e.stopPropagation(); decide.mutate({ params: { id }, body: { approved: false, kind } }); }}><X /></Button>
+      <Button endpoint="attendance.decide" size="icon-sm" variant="ghost" className="text-success" aria-label="Approve" disabled={decide.isPending} onClick={(e) => { e.stopPropagation(); decide.mutate({ params: { id }, body: { approved: true, kind } }); }}><Check /></Button>
+      <Button endpoint="attendance.decide" size="icon-sm" variant="ghost" className="text-destructive" aria-label="Reject" disabled={decide.isPending} onClick={(e) => { e.stopPropagation(); decide.mutate({ params: { id }, body: { approved: false, kind } }); }}><X /></Button>
     </div>
   );
 }
@@ -39,8 +39,8 @@ export function AttendancePage() {
         actions={
           <Can permission="attendance:write">
             <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setCorrOpen(true)}><PenLine /> Request correction</Button>
-              <Button onClick={() => setManualOpen(true)}><Clock /> Manual entry</Button>
+              <Button endpoint="attendance.requestCorrection" variant="outline" onClick={() => setCorrOpen(true)}><PenLine /> Request correction</Button>
+              <Button endpoint="attendance.manual" onClick={() => setManualOpen(true)}><Clock /> Manual entry</Button>
             </div>
           </Can>
         }
@@ -103,7 +103,7 @@ function MileageTab() {
   const total = (q.data ?? []).reduce((s, r) => s + r.miles, 0);
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2"><StatPill label="Records" value={q.data?.length ?? 0} /><StatPill label="Total miles" value={fmtNumber(total)} tone="primary" /><StatPill label="Pending" value={(q.data ?? []).filter((r) => r.approval === 'PENDING').length} tone="warning" /></div>
+      <div className="flex flex-wrap gap-2"><StatPill label="Records" value={q.data?.length ?? '—'} /><StatPill label="Total miles" value={q.data ? fmtNumber(total) : '—'} tone="primary" /><StatPill label="Pending" value={q.data ? q.data.filter((r) => r.approval === 'PENDING').length : '—'} tone="warning" /></div>
       <DataTable columns={columns} data={q.data} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} getRowId={(r) => r.id} searchable exportName="mileage" exportPermission="reports:export" initialSort={[{ id: 'date', desc: true }]} caption="Mileage records" />
     </div>
   );

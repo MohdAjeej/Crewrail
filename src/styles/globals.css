@@ -117,3 +117,22 @@
   --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
   --status-good: #22c55e; --status-warning: #f59e0b; --status-critical: #ef4444;
 }
+
+/* Allow implicit grid tracks to shrink around scrollable tables and tab strips. */
+@layer base {
+  #main .grid > * {
+    min-width: 0;
+  }
+  @media (max-width: 1023px) {
+    #main {
+      overflow-wrap: anywhere;
+    }
+    #main [role="tablist"] {
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    #main :where(.flex-wrap) > * {
+      max-width: 100%;
+    }
+  }
+}

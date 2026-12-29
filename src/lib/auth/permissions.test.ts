@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROLE_PERMISSIONS, ROLE_ORDER, mapEntraRoles } from './permissions';
+import { ROLE_PERMISSIONS, ROLE_ORDER } from './permissions';
 import { hasPermission, permissionsForRoles, type SessionUser } from './store';
 
 const user = (perms: string[]) => ({ permissions: perms }) as SessionUser;
@@ -41,10 +41,5 @@ describe('role permissions', () => {
     expect(hasPermission(user(['a:b']), undefined)).toBe(true);
     expect(hasPermission(user(['reports:read']), ['admin:users', 'reports:read'])).toBe(true);
     expect(hasPermission(user(['reports:read']), 'admin:users')).toBe(false);
-  });
-
-  it('maps Entra app-role claims', () => {
-    expect(mapEntraRoles(['CrewRail.Admin', 'CrewRail.CrewCaller', 'unknown'])).toEqual(['ADMIN', 'DISPATCHER']);
-    expect(mapEntraRoles(undefined)).toEqual([]);
   });
 });

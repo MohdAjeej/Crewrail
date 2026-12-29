@@ -29,14 +29,6 @@ export function getConnectionStatus(input: {
     return { label: 'Mock mode', detail: 'Displayed API data comes from synthetic development fixtures.', tone: 'mock' };
   }
 
-  if (input.apiMode === 'hybrid') {
-    return {
-      label: 'Hybrid · polling',
-      detail: 'Collection endpoints request backend data; proposed endpoints use development fixtures. This status does not confirm backend availability. Screens refresh periodically.',
-      tone: 'neutral',
-    };
-  }
-
   return {
     label: 'API polling',
     detail: 'Requests use the backend. No live event stream is configured, so screens refresh periodically.',

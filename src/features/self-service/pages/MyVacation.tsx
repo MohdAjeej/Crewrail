@@ -40,8 +40,8 @@ export function MyVacation() {
                 </div>
               </div>
             ))}
-            {choices.length < 6 && <Button variant="outline" className="w-full" onClick={() => setChoices((x) => [...x, { start: '', end: '' }])}><Plus /> Add choice</Button>}
-            <Button size="lg" className="w-full" disabled={!online || !dirty || errors.some(Boolean) || !choices.length} loading={save.isPending} onClick={() => save.mutate({ body: { year: q.data?.year, choices } })}>Save preferences</Button>
+            {choices.length < 6 && <Button endpoint="me.updateVacationPrefs" variant="outline" className="w-full" onClick={() => setChoices((x) => [...x, { start: '', end: '' }])}><Plus /> Add choice</Button>}
+            <Button endpoint="me.updateVacationPrefs" size="lg" className="w-full" disabled={!online || !dirty || errors.some(Boolean) || !choices.length} loading={save.isPending} onClick={() => save.mutate({ body: { year: q.data?.year, choices } })}>Save preferences</Button>
           </CardContent>
         </Card>
       )}

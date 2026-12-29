@@ -61,7 +61,7 @@ export function EmployeeDutyRestPage() {
         </Card>
       </div>
       <DutyTimeline d={d} />
-      <ProjectionTool employeeId={employeeId} />
+      <ProjectionTool key={employeeId} employeeId={employeeId} />
       <RecordTimeDialog open={recordOpen} onOpenChange={setRecordOpen} employeeId={employeeId} />
     </div>
   );
@@ -108,13 +108,13 @@ function ProjectionTool({ employeeId }: { employeeId: string }) {
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">Ask the compliance service whether a prospective assignment would be allowed.</p>
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="Start" htmlFor="pj-start"><Input id="pj-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} className="w-56" /></Field>
-          <Field label="Duration (minutes)" htmlFor="pj-min"><Input id="pj-min" type="number" min={1} value={minutes} onChange={(e) => setMinutes(e.target.value)} className="w-32" /></Field>
-          <Button onClick={() => setRun({ start: localInputToIso(start), minutes: Number(minutes) })} disabled={!start || !(Number(minutes) > 0)} loading={p.isFetching}>Project</Button>
+          <Field label="Start" htmlFor="pj-start"><Input id="pj-start" type="datetime-local" value={start} onChange={(e) => { setRun(null); setStart(e.target.value); }} className="w-56" /></Field>
+          <Field label="Duration (minutes)" htmlFor="pj-min"><Input id="pj-min" type="number" min={1} value={minutes} onChange={(e) => { setRun(null); setMinutes(e.target.value); }} className="w-32" /></Field>
+          <Button onClick={() => setRun({ start: localInputToIso(start), minutes: Number(minutes) })} disabled={!start || !Number.isSafeInteger(Number(minutes)) || Number(minutes) < 1} loading={p.isFetching}>Project</Button>
         </div>
-        {run && (p.isError ? <ErrorState error={p.error} compact onRetry={() => p.refetch()} /> : p.data && (
-          <div className={cn('rounded-lg border p-3 text-sm', p.data.allowed ? 'border-success/40 bg-success/5' : 'border-destructive/40 bg-destructive/5')}>
-            <p className="flex items-center gap-2 font-semibold">{p.data.allowed ? <CheckCircle2 className="h-4 w-4 text-success" /> : <ShieldAlert className="h-4 w-4 text-destructive" />}{p.data.allowed ? 'Allowed' : 'Not allowed'} · projected <StatusBadge status={p.data.projectedState} /></p>
+        {run && !p.isFetching && (p.isError ? <ErrorState error={p.error} compact onRetry={() => p.refetch()} /> : p.data && (
+          <div className={cn('rounded-lg border p-3 text-sm', p.data.allowed == null ? 'border-warning/40 bg-warning/5' : p.data.allowed ? 'border-success/40 bg-success/5' : 'border-destructive/40 bg-destructive/5')}>
+            <p className="flex items-center gap-2 font-semibold">{p.data.allowed == null ? <Info className="h-4 w-4" /> : p.data.allowed ? <CheckCircle2 className="h-4 w-4 text-success" /> : <ShieldAlert className="h-4 w-4 text-destructive" />}{p.data.allowed == null ? 'The backend did not state whether this is allowed' : p.data.allowed ? 'Allowed' : 'Not allowed'} · projected <StatusBadge status={p.data.projectedState} /></p>
             <p className="mt-1 text-xs text-muted-foreground">Ends {fmtDateTime(p.data.projectedEnd)} ({fmtTime(p.data.projectedEnd)}) · rule {p.data.ruleVersion}</p>
             {p.data.violations.length > 0 && <ul className="mt-2 list-inside list-disc">{p.data.violations.map((v) => <li key={v}>{v}</li>)}</ul>}
             {p.data.explanation && <p className="mt-2 text-xs">{p.data.explanation}</p>}

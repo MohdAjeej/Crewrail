@@ -76,14 +76,14 @@ function Templates() {
               <div><p className="mb-1.5 text-xs font-medium text-muted-foreground">Insert field</p><div className="flex flex-wrap gap-1">{draft.fields.map((f) => <Button key={f} type="button" size="sm" variant="outline" className="h-6 px-2 font-mono text-[11px]" onClick={() => insert(f)}>{`{{${f}}}`}</Button>)}</div></div>
               <label className="flex items-center justify-between text-sm"><span>Active</span><Switch checked={draft.active} onCheckedChange={(c) => setDraft({ ...draft, active: c })} /></label>
             </fieldset>
-            {canEdit && <div className="flex justify-end gap-2"><Button variant="ghost" disabled={!dirty} onClick={() => setDraft({ ...sel })}>Reset</Button><Button disabled={!dirty || unknown.length > 0 || !draft.body.trim()} loading={save.isPending} onClick={() => save.mutate({ params: { id: sel.id }, body: { subject: draft.subject, body: draft.body, active: draft.active } })}>Save template</Button></div>}
+            {canEdit && <div className="flex justify-end gap-2"><Button variant="ghost" disabled={!dirty} onClick={() => setDraft({ ...sel })}>Reset</Button><Button endpoint="admin.updateTemplate" disabled={!dirty || unknown.length > 0 || !draft.body.trim()} loading={save.isPending} onClick={() => save.mutate({ params: { id: sel.id }, body: { subject: draft.subject, body: draft.body, active: draft.active } })}>Save template</Button></div>}
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex-row items-center gap-2 space-y-0 pb-3"><CardTitle className="text-base">Preview</CardTitle><MockBadge sources={['admin.previewTemplate']} /></CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-2 gap-2">{draft.fields.map((f) => <Field key={f} label={f} htmlFor={`s-${f}`}><Input id={`s-${f}`} className="h-8" value={sample[f] ?? ''} onChange={(e) => setSample({ ...sample, [f]: e.target.value })} /></Field>)}</div>
-            <Button variant="outline" size="sm" loading={preview.isPending} onClick={() => preview.mutate({ params: { id: sel.id }, body: { sample, body: draft.body, subject: draft.subject } })}><Eye /> Render preview</Button>
+            <Button endpoint="admin.previewTemplate" variant="outline" size="sm" loading={preview.isPending} onClick={() => preview.mutate({ params: { id: sel.id }, body: { sample, body: draft.body, subject: draft.subject } })}><Eye /> Render preview</Button>
             {preview.data && (
               <div className={cn('rounded-xl border p-3 text-sm', draft.channel === 'SMS' && 'max-w-[280px] rounded-2xl bg-primary/10')}>
                 {preview.data.subject && <p className="mb-1 font-semibold">{preview.data.subject}</p>}
@@ -112,7 +112,7 @@ function DeliveryLog() {
     { accessorKey: 'template', header: 'Template' },
     { accessorKey: 'attempts', header: 'Attempts', meta: { className: 'tabular' } },
     { accessorKey: 'status', header: 'Status', cell: ({ row: { original: n } }) => <div><StatusBadge status={n.status} />{n.error && <p className="mt-0.5 text-xs text-destructive">{n.error}</p>}</div> },
-    { id: 'retry', header: () => <span className="sr-only">Retry</span>, enableSorting: false, cell: ({ row: { original: n } }) => n.status === 'FAILED' && canRetry ? <Button size="sm" variant="outline" className="h-7" disabled={retry.isPending} onClick={() => retry.mutate({ params: { id: n.id } })}><RotateCcw /> Retry</Button> : null },
+    { id: 'retry', header: () => <span className="sr-only">Retry</span>, enableSorting: false, cell: ({ row: { original: n } }) => n.status === 'FAILED' && canRetry ? <Button endpoint="admin.retryNotification" size="sm" variant="outline" className="h-7" disabled={retry.isPending} onClick={() => retry.mutate({ params: { id: n.id } })}><RotateCcw /> Retry</Button> : null },
   ], [canRetry, retry]);
   const all = q.data ?? [];
   return (

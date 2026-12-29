@@ -81,7 +81,7 @@ function ProfileMenu() {
           <p className="text-sm font-semibold">{user.name}</p>
           <p className="truncate text-xs text-muted-foreground">{user.email}</p>
           <p className="mt-1 text-[11px] text-muted-foreground">
-            Signed in via {user.provider === 'entra' ? 'Microsoft Entra ID' : 'development sign-in'} · actor <span className="font-mono">{user.actorId}</span>
+            Signed in via {user.provider === 'entra' ? 'Microsoft Entra ID' : 'development sign-in'}
           </p>
         </div>
         <DropdownMenuSeparator />

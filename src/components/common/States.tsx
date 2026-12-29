@@ -18,24 +18,28 @@ export function EmptyState({ icon, title, description, action, className, compac
 
 export function ErrorState({ error, onRetry, className, compact }: { error: unknown; onRetry?: () => void; className?: string; compact?: boolean }) {
   const e = toApiError(error);
-  const icon = e.kind === 'network' ? <WifiOff /> : e.kind === 'forbidden' ? <Lock /> : e.kind === 'not_found' || e.kind === 'not_implemented' ? <PlugZap /> : <AlertTriangle />;
+  const icon = e.kind === 'network' || e.kind === 'timeout' ? <WifiOff /> : e.kind === 'forbidden' ? <Lock /> : e.kind === 'not_found' || e.kind === 'not_implemented' ? <PlugZap /> : <AlertTriangle />;
   const title =
     e.kind === 'network' ? 'Service unreachable'
     : e.kind === 'forbidden' ? 'Access denied'
-    : e.kind === 'not_found' && e.endpoint ? 'Endpoint not available'
+    : e.kind === 'not_found' ? 'Not found'
+    : e.kind === 'timeout' ? 'The server did not respond'
+    : e.kind === 'rate_limited' ? 'Too many requests'
+    : e.kind === 'insecure' ? 'Connection not secure'
+    : e.kind === 'unauthorized' ? 'Sign-in required'
+    : e.kind === 'server' ? 'Server error'
     : e.kind === 'not_implemented' ? 'Not available yet'
     : 'Could not load data';
-  const description =
-    e.kind === 'not_found' && e.endpoint
-      ? `The backend did not recognise this request (${e.endpoint}). It may not be implemented yet — see API_REQUIREMENTS.md.`
-      : e.message;
+  const description = e.message;
+  // Asking again cannot help when there is no API, no permission or no secure connection.
+  const canRetry = !['forbidden', 'not_implemented', 'insecure', 'unauthorized'].includes(e.kind);
   return (
     <div role="alert" className={cn('flex flex-col items-center justify-center gap-2 text-center', compact ? 'py-6' : 'py-12', className)}>
       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-destructive/10 text-destructive [&_svg]:h-5 [&_svg]:w-5">{icon}</div>
       <p className="text-sm font-semibold">{title}</p>
       <p className="max-w-md text-xs text-muted-foreground">{description}</p>
       {e.requestId && <p className="font-mono text-[10px] text-muted-foreground">Ref {e.requestId}</p>}
-      {onRetry && e.kind !== 'forbidden' && (
+      {onRetry && canRetry && (
         <Button variant="outline" size="sm" className="mt-1" onClick={onRetry}>
           <RefreshCw /> Try again
         </Button>

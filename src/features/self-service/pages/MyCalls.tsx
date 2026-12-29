@@ -43,8 +43,8 @@ export function MyCalls() {
                   <div className="text-right"><p className="text-xs text-muted-foreground">Expires in</p><p className="text-lg font-semibold"><Countdown to={c.expiresAt} /></p></div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <Button size="lg" variant="outline" disabled={!online || respond.isPending} onClick={() => setDeclining(c)}><X /> Decline</Button>
-                  <Button size="lg" variant="success" disabled={!online} loading={respond.isPending} onClick={() => answer(c, 'ACCEPTED')}><Check /> Accept</Button>
+                  <Button endpoint="me.respondCall" size="lg" variant="outline" disabled={!online || respond.isPending} onClick={() => setDeclining(c)}><X /> Decline</Button>
+                  <Button endpoint="me.respondCall" size="lg" variant="success" disabled={!online} loading={respond.isPending} onClick={() => answer(c, 'ACCEPTED')}><Check /> Accept</Button>
                 </div>
               </CardContent>
             </Card>

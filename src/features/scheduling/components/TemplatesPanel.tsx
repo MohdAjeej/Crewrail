@@ -21,7 +21,7 @@ export function TemplatesPanel() {
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return (
     <div className="space-y-3">
-      <div className="flex justify-end"><Can permission="schedule:write"><Button size="sm" onClick={() => setCreateOpen(true)}><Plus /> New template</Button></Can></div>
+      <div className="flex justify-end"><Can permission="schedule:write"><Button endpoint="schedule.createTemplate" size="sm" onClick={() => setCreateOpen(true)}><Plus /> New template</Button></Can></div>
       {!q.data?.length ? <EmptyState icon={<CalendarRange />} title="No templates yet" /> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {q.data.map((t) => (
@@ -34,7 +34,7 @@ export function TemplatesPanel() {
                 <ul className="space-y-1 text-sm">
                   {t.slots.map((s, i) => <li key={i} className="flex justify-between gap-2"><span className="truncate">{s.jobName} · {s.position}</span><span className="shrink-0 text-muted-foreground tabular">{s.start} · {fmtMinutes(s.durationMinutes)}</span></li>)}
                 </ul>
-                <Can permission="schedule:write"><Button variant="outline" size="sm" className="w-full" onClick={() => setApplyFor(t)}>Generate assignments…</Button></Can>
+                <Can permission="schedule:write"><Button endpoint="schedule.applyTemplate" variant="outline" size="sm" className="w-full" onClick={() => setApplyFor(t)}>Generate assignments…</Button></Can>
               </CardContent>
             </Card>
           ))}
@@ -68,7 +68,7 @@ function ApplyDialog({ template, onClose }: { template: ScheduleTemplate | null;
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => { setResult(null); onClose(); }}>{result ? 'Done' : 'Cancel'}</Button>
-          {!result && <Button disabled={!from || !to || to < from} loading={apply.isPending} onClick={async () => setResult(await apply.mutateAsync({ params: { id: template!.id }, body: { from, to } }))}>Generate</Button>}
+          {!result && <Button endpoint="schedule.applyTemplate" disabled={!from || !to || to < from} loading={apply.isPending} onClick={async () => setResult(await apply.mutateAsync({ params: { id: template!.id }, body: { from, to } }))}>Generate</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -111,7 +111,7 @@ function CreateTemplateDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={!valid} loading={create.isPending} onClick={async () => { await create.mutateAsync({ body: { name, terminalId, recurrence, slots, active: true } }); toast.message('Template available under Templates'); onOpenChange(false); setName(''); setSlots([{ jobName: '', position: '', start: '06:00', durationMinutes: 480 }]); }}>Save template</Button>
+          <Button endpoint="schedule.createTemplate" disabled={!valid} loading={create.isPending} onClick={async () => { await create.mutateAsync({ body: { name, terminalId, recurrence, slots, active: true } }); toast.message('Template available under Templates'); onOpenChange(false); setName(''); setSlots([{ jobName: '', position: '', start: '06:00', durationMinutes: 480 }]); }}>Save template</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

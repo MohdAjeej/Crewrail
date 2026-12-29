@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { Field, FormGrid } from '@/components/common';
 import { useEmployees } from '@/features/employees/api';
+import { timeRecordPayload } from '@/lib/api/payloads';
 import { TZ, isoToLocalInput, localInputToIso } from '@/lib/format';
 import { useRecordTime } from '../api';
 
@@ -30,7 +31,7 @@ export function RecordTimeDialog({ open, onOpenChange, employeeId }: { open: boo
           <DialogTitle>Record duty time</DialogTitle>
           <DialogDescription>Submitted to POST /v1/time-records. The backend recalculates duty and rest status. Times in {TZ}.</DialogDescription>
         </DialogHeader>
-        <form noValidate className="space-y-4" onSubmit={handleSubmit(async (v) => { await record.mutateAsync({ body: { employeeId: v.employeeId, onDuty: localInputToIso(v.onDuty), offDuty: localInputToIso(v.offDuty) } }); onOpenChange(false); })}>
+        <form noValidate className="space-y-4" onSubmit={handleSubmit(async (v) => { await record.mutateAsync({ body: timeRecordPayload({ employeeId: v.employeeId, onDuty: localInputToIso(v.onDuty), offDuty: localInputToIso(v.offDuty) }) }); onOpenChange(false); })}>
           <FormGrid>
             <Field label="Employee" required error={errors.employeeId?.message} htmlFor="tr-emp" className="sm:col-span-2">
               <NativeSelect id="tr-emp" {...register('employeeId')} disabled={!!employeeId}>

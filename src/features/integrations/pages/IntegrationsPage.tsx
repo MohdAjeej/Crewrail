@@ -24,7 +24,7 @@ export function IntegrationsPage() {
     { accessorKey: 'attempts', header: 'Attempts', meta: { className: 'tabular' } },
     { accessorKey: 'at', header: 'Failed', cell: ({ getValue }) => fmtRelative(getValue() as string) },
     { accessorKey: 'status', header: 'Status', cell: ({ getValue }) => <StatusBadge status={getValue() as string} /> },
-    { id: 'retry', header: () => <span className="sr-only">Retry</span>, enableSorting: false, cell: ({ row: { original: m } }) => canAdmin && m.status === 'FAILED' ? <Button size="sm" variant="outline" className="h-7" disabled={retry.isPending} onClick={() => retry.mutate({ params: { id: m.id } })}><RotateCcw /> Retry</Button> : null },
+    { id: 'retry', header: () => <span className="sr-only">Retry</span>, enableSorting: false, cell: ({ row: { original: m } }) => canAdmin && m.status === 'FAILED' ? <Button endpoint="integrations.retry" size="sm" variant="outline" className="h-7" disabled={retry.isPending} onClick={() => retry.mutate({ params: { id: m.id } })}><RotateCcw /> Retry</Button> : null },
   ], [canAdmin, retry]);
   return (
     <div className="space-y-5">

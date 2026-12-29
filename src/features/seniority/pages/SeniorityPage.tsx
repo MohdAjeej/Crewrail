@@ -11,6 +11,7 @@ import { useTerminals } from '@/features/master-data/api';
 import { usePermission } from '@/lib/auth/store';
 import { CRAFTS } from '@/lib/constants';
 import { fmtDate } from '@/lib/format';
+import { seniorityPayload } from '@/lib/api/payloads';
 import type { SeniorityEntry, TieBreakerRule } from '@/types/domain';
 import { useDistricts, useRoster, useSaveTieBreakers, useTieBreakers, useUpdateSeniority } from '../api';
 
@@ -105,13 +106,12 @@ function EditSeniority({ entry, onClose }: { entry: SeniorityEntry | null; onClo
       title={`Update seniority — ${entry?.name ?? ''}`}
       description="Saved through PUT /api/employees/:id/seniority. The backend re-ranks the roster and records the change."
       confirmLabel="Save seniority"
-      requireReason
       loading={update.isPending}
-      onConfirm={async ({ reason }) => {
+      onConfirm={async () => {
         const r = Number(rank);
         if (!date) return setErr('Seniority date is required');
         if (!Number.isInteger(r) || r < 1) return setErr('Rank must be a whole number of 1 or more');
-        await update.mutateAsync({ params: { id: entry!.employeeId }, body: { seniorityDate: date, seniorityRank: r, reason } });
+        await update.mutateAsync({ params: { id: entry!.employeeId }, body: seniorityPayload({ seniorityDate: date, seniorityRank: r }) });
         onClose();
       }}
     >
@@ -168,7 +168,7 @@ function TieBreakers() {
             </div>
             <div className="flex gap-2">
               <Button variant="ghost" disabled={!dirty} onClick={() => setRules([...(q.data ?? [])].sort((a, b) => a.order - b.order))}>Reset</Button>
-              <Button disabled={!dirty || !rules.length} loading={save.isPending} onClick={() => save.mutate({ body: rules })}>Save order</Button>
+              <Button endpoint="seniority.updateTieBreakers" disabled={!dirty || !rules.length} loading={save.isPending} onClick={() => save.mutate({ body: rules })}>Save order</Button>
             </div>
           </div>
         </Can>

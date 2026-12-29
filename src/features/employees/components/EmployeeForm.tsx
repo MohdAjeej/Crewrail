@@ -1,20 +1,21 @@
 import { useEffect } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect, Textarea } from '@/components/ui/input';
-import { ChipSelect, Field, FormGrid, FormSection, MockBadge } from '@/components/common';
+import { ChipSelect, CodesField, Field, FormGrid, FormSection, MockBadge } from '@/components/common';
 import { useTerminals } from '@/features/master-data/api';
 import { useQualificationCatalogue } from '@/features/qualifications/api';
 import { usePermission } from '@/lib/auth/store';
 import { CRAFTS, CHANNEL_LABEL } from '@/lib/constants';
 import type { Employee, EmployeeInput } from '@/types/domain';
-import { employeeEditSchema, employeeSchema, type EmployeeFormValues } from '../schema';
-import { useSaveEmployee } from '../api';
+import { employeeContractEditSchema, employeeEditSchema, employeeSchema, type EmployeeFormValues } from '../schema';
+import { PROFILE_UPDATE_AVAILABLE, useSaveEmployee } from '../api';
 
 const STATUSES = ['ACTIVE', 'ON_LEAVE', 'SUSPENDED', 'INACTIVE', 'TERMINATED'] as const;
+const NOT_SUPPORTED = 'Not supported by the backend yet';
 const CHANNELS = ['SMS', 'VOICE', 'EMAIL', 'IN_APP'] as const;
 
 function toValues(e?: Employee): EmployeeFormValues {
@@ -28,8 +29,8 @@ function toValues(e?: Employee): EmployeeFormValues {
     homeTerminalId: e?.homeTerminalId ?? '',
     joiningDate: e?.joiningDate ?? '',
     seniorityDate: e?.seniorityDate ?? '',
-    seniorityRank: e?.seniorityRank ?? 1,
-    status: e?.status ?? 'ACTIVE',
+    seniorityRank: e?.seniorityRank ?? null,
+    status: e?.status ?? (e ? 'UNKNOWN' : 'ACTIVE'),
     qualifications: e?.qualifications ?? [],
     primaryChannel: e?.contactPreferences?.primary ?? 'SMS',
     channels: e?.contactPreferences?.channels ?? ['SMS', 'IN_APP'],
@@ -41,12 +42,14 @@ function toValues(e?: Employee): EmployeeFormValues {
 
 export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; onOpenChange: (o: boolean) => void; employee?: Employee }) {
   const editing = !!employee;
+  // Creating sends only the contract fields. Editing the profile needs an API that is still proposed.
+  const full = editing && PROFILE_UPDATE_AVAILABLE;
   const terminals = useTerminals();
   const catalogue = useQualificationCatalogue();
   const canSeniority = usePermission('seniority:write');
   const canQuals = usePermission('qualifications:write');
   const save = useSaveEmployee();
-  const form = useForm<EmployeeFormValues>({ resolver: zodResolver(editing ? employeeEditSchema : employeeSchema), defaultValues: toValues(employee) });
+  const form = useForm<EmployeeFormValues>({ resolver: zodResolver(full ? employeeEditSchema : editing ? employeeContractEditSchema : employeeSchema) as unknown as Resolver<EmployeeFormValues>, defaultValues: toValues(employee) });
   const { register, handleSubmit, control, reset, formState: { errors, isDirty } } = form;
 
   useEffect(() => {
@@ -64,8 +67,8 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
       email: v.email || undefined,
       phone: v.phone || undefined,
       designation: v.designation || undefined,
-      homeTerminalId: v.homeTerminalId,
-      joiningDate: v.joiningDate,
+      homeTerminalId: v.homeTerminalId || undefined,
+      joiningDate: v.joiningDate || undefined,
       status: v.status,
       contactPreferences: { primary: v.primaryChannel, channels: v.channels, quietHours: employee?.contactPreferences?.quietHours ?? null },
       restrictions: (v.restrictions ?? '').split('\n').map((s) => s.trim()).filter(Boolean),
@@ -80,7 +83,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
         <SheetHeader>
           <SheetTitle>{editing ? `Edit ${employee.name}` : 'Add employee'}</SheetTitle>
           <SheetDescription id="emp-form-desc">
-            {editing ? 'Changes are effective-dated and recorded in the employee history.' : 'Creates the employee record. Seniority and qualifications are validated by the backend.'}
+            {editing && !full ? 'The backend can update seniority and qualifications only. Other fields are read-only.' : editing ? 'Changes are effective-dated and recorded in the employee history.' : 'Creates the employee record. Seniority and qualifications are validated by the backend.'}
           </SheetDescription>
         </SheetHeader>
         <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col" noValidate>
@@ -91,40 +94,42 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
                   <Input id="f-number" {...register('number')} disabled={editing} autoComplete="off" />
                 </Field>
                 <Field label="Full name" required error={errors.name?.message} htmlFor="f-name">
-                  <Input id="f-name" {...register('name')} autoComplete="off" />
+                  <Input id="f-name" {...register('name')} disabled={editing && !full} autoComplete="off" />
                 </Field>
-                <Field label="Email" error={errors.email?.message} htmlFor="f-email">
-                  <Input id="f-email" type="email" {...register('email')} />
+                <Field label="Email" error={errors.email?.message} htmlFor="f-email" hint={full ? undefined : NOT_SUPPORTED}>
+                  <Input id="f-email" type="email" {...register('email')} disabled={!full} />
                 </Field>
-                <Field label="Phone" error={errors.phone?.message} htmlFor="f-phone">
-                  <Input id="f-phone" type="tel" {...register('phone')} />
+                <Field label="Phone" error={errors.phone?.message} htmlFor="f-phone" hint={full ? undefined : NOT_SUPPORTED}>
+                  <Input id="f-phone" type="tel" {...register('phone')} disabled={!full} />
                 </Field>
               </FormGrid>
             </FormSection>
             <FormSection title="Employment">
               <FormGrid>
                 <Field label="Classification" required error={errors.craft?.message} htmlFor="f-craft">
-                  <NativeSelect id="f-craft" {...register('craft')}>
+                  <NativeSelect id="f-craft" {...register('craft')} disabled={editing && !full}>
                     <option value="">Select…</option>
+                    {employee?.craft && !(CRAFTS as readonly string[]).includes(employee.craft) && <option>{employee.craft}</option>}
                     {CRAFTS.map((c) => <option key={c}>{c}</option>)}
                   </NativeSelect>
                 </Field>
-                <Field label="Designation" error={errors.designation?.message} htmlFor="f-desig">
-                  <Input id="f-desig" {...register('designation')} />
+                <Field label="Designation" error={errors.designation?.message} htmlFor="f-desig" hint={full ? undefined : NOT_SUPPORTED}>
+                  <Input id="f-desig" {...register('designation')} disabled={!full} />
                 </Field>
-                <Field label="Home terminal" required error={errors.homeTerminalId?.message} htmlFor="f-term">
-                  <NativeSelect id="f-term" {...register('homeTerminalId')}>
+                <Field label="Home terminal" required={full} hint={full ? undefined : NOT_SUPPORTED} error={errors.homeTerminalId?.message} htmlFor="f-term">
+                  <NativeSelect id="f-term" {...register('homeTerminalId')} disabled={!full}>
                     <option value="">Select…</option>
                     {(terminals.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                   </NativeSelect>
                 </Field>
-                <Field label="Employment status" required htmlFor="f-status">
-                  <NativeSelect id="f-status" {...register('status')}>
+                <Field label="Employment status" required={full} hint={full ? undefined : NOT_SUPPORTED} htmlFor="f-status">
+                  <NativeSelect id="f-status" {...register('status')} disabled={!full}>
+                    {employee?.status === 'UNKNOWN' && <option value="UNKNOWN">Not provided</option>}
                     {STATUSES.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
                   </NativeSelect>
                 </Field>
-                <Field label="Joining date" required error={errors.joiningDate?.message} htmlFor="f-join">
-                  <Input id="f-join" type="date" {...register('joiningDate')} />
+                <Field label="Joining date" required={full} hint={full ? undefined : NOT_SUPPORTED} error={errors.joiningDate?.message} htmlFor="f-join">
+                  <Input id="f-join" type="date" {...register('joiningDate')} disabled={!full} />
                 </Field>
               </FormGrid>
             </FormSection>
@@ -143,7 +148,9 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
                 control={control}
                 name="qualifications"
                 render={({ field }) => (
-                  <ChipSelect
+                  <CodesField
+                    source="qualifications.catalogue"
+                    noun="qualification codes"
                     ariaLabel="Qualifications"
                     options={(catalogue.data ?? []).map((q) => ({ value: q.code, label: `${q.code} · ${q.name}` }))}
                     value={field.value}
@@ -153,22 +160,22 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
                 )}
               />
             </FormSection>
-            <FormSection title="Contact preferences" description="Channels the calling service may use for this employee.">
+            <FormSection title="Contact preferences" description={full ? 'Channels the calling service may use for this employee.' : NOT_SUPPORTED}>
               <FormGrid>
-                <Field label="Enabled channels" required error={errors.channels?.message}>
-                  <Controller control={control} name="channels" render={({ field }) => <ChipSelect ariaLabel="Enabled channels" options={CHANNELS.map((c) => ({ value: c, label: CHANNEL_LABEL[c] }))} value={field.value} onChange={field.onChange} />} />
+                <Field label="Enabled channels" required={full} error={errors.channels?.message}>
+                  <Controller control={control} name="channels" render={({ field }) => <ChipSelect ariaLabel="Enabled channels" options={CHANNELS.map((c) => ({ value: c, label: CHANNEL_LABEL[c] }))} value={field.value} onChange={field.onChange} disabled={!full} />} />
                 </Field>
-                <Field label="Primary channel" required error={errors.primaryChannel?.message} htmlFor="f-primary">
-                  <NativeSelect id="f-primary" {...register('primaryChannel')}>
+                <Field label="Primary channel" required={full} error={errors.primaryChannel?.message} htmlFor="f-primary">
+                  <NativeSelect id="f-primary" {...register('primaryChannel')} disabled={!full}>
                     {CHANNELS.map((c) => <option key={c} value={c}>{CHANNEL_LABEL[c]}</option>)}
                   </NativeSelect>
                 </Field>
               </FormGrid>
             </FormSection>
-            <FormSection title="Restrictions" description="One per line, e.g. medical or territory restrictions.">
-              <Textarea rows={3} aria-label="Restrictions" {...register('restrictions')} />
+            <FormSection title="Restrictions" description={full ? 'One per line, e.g. medical or territory restrictions.' : NOT_SUPPORTED}>
+              <Textarea rows={3} aria-label="Restrictions" {...register('restrictions')} disabled={!full} />
             </FormSection>
-            {editing && (
+            {full && (
               <FormSection title="Change control">
                 <div className="mb-2"><MockBadge sources={['employees.update']} /></div>
                 <FormGrid>

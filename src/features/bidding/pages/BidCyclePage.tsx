@@ -8,10 +8,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Can, ConfirmDialog, DataTable, DescriptionList, EmptyState, ErrorState, KpiCard, MockBadge, PageHeader, StatusBadge, TableSkeleton } from '@/components/common';
 import { useJobs } from '@/features/master-data/api';
+import { endpointAvailable } from '@/lib/api/client';
 import { usePermission } from '@/lib/auth/store';
 import { fmtDateTime, fmtRelative } from '@/lib/format';
 import type { BidAward } from '@/types/domain';
-import { useBidCycle, useCycleBids, usePreviewAwards, usePublishAwards, usePublishedAwards, type SubmittedBid } from '../api';
+import { awardsFrom, useBidCycle, useCycleBids, usePreviewAwards, usePublishAwards, usePublishedAwards, type SubmittedBid } from '../api';
 
 export function BidCyclePage() {
   const { id = '' } = useParams();
@@ -47,21 +48,25 @@ export function BidCyclePage() {
   if (q.isLoading) return <TableSkeleton rows={6} cols={4} />;
   if (q.isError || !q.data) return <ErrorState error={q.error ?? new Error('Bid cycle not found')} onRetry={() => q.refetch()} />;
   const c = q.data;
-  const canPreview = ['OPEN', 'CLOSED', 'AWARDS_PREVIEWED'].includes(c.status);
+  const canPreview = ['OPEN', 'CLOSED', 'AWARDS_PREVIEWED', 'UNKNOWN'].includes(c.status);
+  // Without a "get bid cycle" API the status never updates here, so publishing follows a preview and the backend decides.
+  const blind = !endpointAvailable('bidding.get');
+  const canPublish = c.status === 'AWARDS_PREVIEWED' || (blind && c.status !== 'PUBLISHED' && previewAwards !== null);
 
   return (
     <div className="space-y-5">
       <Button asChild variant="ghost" size="sm" className="-ml-2"><Link to="/bidding"><ArrowLeft /> Job bidding</Link></Button>
-      <PageHeader title={c.name ?? c.id} description={`${c.id} · ${c.jobIds.length} postings`} sources={['bidding.get']} meta={<StatusBadge status={c.status} />}
+      <PageHeader title={c.name ?? c.id} description={c.jobIds.length ? `${c.id} · ${c.jobIds.length} postings` : c.id} sources={['bidding.get']} meta={<StatusBadge status={c.status} />}
         actions={
           <div className="flex gap-2">
-            {canPreview && <Can permission="bidding:admin"><Button variant="outline" loading={preview.isPending} onClick={async () => setPreviewAwards(await preview.mutateAsync({ params: { id: c.id } }))}><Eye /> Preview awards</Button></Can>}
-            {c.status === 'AWARDS_PREVIEWED' && <Can permission="bidding:publish"><Button onClick={() => setConfirm(true)}><Send /> Publish awards</Button></Can>}
+            {canPreview && <Can permission="bidding:admin"><Button variant="outline" loading={preview.isPending} onClick={async () => setPreviewAwards(awardsFrom(await preview.mutateAsync({ params: { id: c.id } })))}><Eye /> Preview awards</Button></Can>}
+            {canPublish && <Can permission="bidding:publish"><Button onClick={() => setConfirm(true)}><Send /> Publish awards</Button></Can>}
           </div>
         } />
+      {blind && c.status === 'UNKNOWN' && !c.jobIds.length && <p className="rounded-lg border bg-muted/40 p-3 text-sm">The backend has no API for reading a bid cycle, so its details are not shown. You can still preview and publish awards; the backend checks the ID.</p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <KpiCard label="Postings" value={c.jobIds.length} />
-        <KpiCard label="Bids submitted" value={c.bidsSubmitted ?? bids.data?.length ?? 0} tone="primary" />
+        <KpiCard label="Postings" value={c.jobIds.length || '—'} />
+        <KpiCard label="Bids submitted" value={c.bidsSubmitted ?? bids.data?.length ?? '—'} tone="primary" />
         <KpiCard label="Eligible employees" value={c.eligibleCount ?? '—'} />
         <KpiCard label="Closes" value={fmtRelative(c.closes)} footer={fmtDateTime(c.closes)} />
       </div>
@@ -93,8 +98,8 @@ export function BidCyclePage() {
           )}
         </TabsContent>
       </Tabs>
-      <ConfirmDialog open={confirm} onOpenChange={setConfirm} title="Publish awards?" description="Employees are notified of their awards. Published awards cannot be changed from CrewRail." confirmLabel="Publish" requireReason loading={publish.isPending}
-        onConfirm={async ({ reason }) => { await publish.mutateAsync({ params: { id: c.id }, body: { note: reason } }); setConfirm(false); }} />
+      <ConfirmDialog open={confirm} onOpenChange={setConfirm} title="Publish awards?" description="Employees are notified of their awards. Published awards cannot be changed from CrewRail." confirmLabel="Publish" loading={publish.isPending}
+        onConfirm={async () => { await publish.mutateAsync({ params: { id: c.id } }); setConfirm(false); }} />
     </div>
   );
 }

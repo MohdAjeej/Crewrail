@@ -45,7 +45,7 @@ export function ManualEntryDialog({ open, onOpenChange }: { open: boolean; onOpe
             <Field label="Off duty" htmlFor="me-off" error={errors.offDutyAt?.message}><Input id="me-off" type="datetime-local" {...register('offDutyAt')} /></Field>
             <Field label="Reason" required error={errors.reason?.message} htmlFor="me-reason" className="sm:col-span-2"><Textarea id="me-reason" rows={2} {...register('reason')} /></Field>
           </FormGrid>
-          <DialogFooter><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" loading={save.isPending}>Submit for approval</Button></DialogFooter>
+          <DialogFooter><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button endpoint="attendance.manual" type="submit" loading={save.isPending}>Submit for approval</Button></DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
@@ -80,7 +80,7 @@ export function CorrectionDialog({ open, onOpenChange }: { open: boolean; onOpen
             <Field label="Corrected time" required error={errors.requested?.message} htmlFor="tc-req"><Input id="tc-req" type="datetime-local" {...register('requested')} /></Field>
             <Field label="Reason" required error={errors.reason?.message} htmlFor="tc-reason" className="sm:col-span-2"><Textarea id="tc-reason" rows={2} {...register('reason')} /></Field>
           </FormGrid>
-          <DialogFooter><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" loading={save.isPending}>Submit correction</Button></DialogFooter>
+          <DialogFooter><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button endpoint="attendance.requestCorrection" type="submit" loading={save.isPending}>Submit correction</Button></DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

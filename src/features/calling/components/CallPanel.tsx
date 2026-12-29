@@ -12,11 +12,15 @@ import { usePermission } from '@/lib/auth/store';
 import { CALL_OUTCOMES, CHANNEL_LABEL, OVERRIDE_REASONS } from '@/lib/constants';
 import { fmtDayTime, fmtRelative, fmtTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { overridePayload, outcomePayload } from '@/lib/api/payloads';
 import type { Call, CallAttempt } from '@/types/domain';
 import { useAdvanceCall, useCall, useCancelCall, useRecordOutcome, useRequestOverride } from '../api';
 
-const CH_ICON = { SMS: MessageSquare, VOICE: Phone, EMAIL: Mail, IN_APP: Smartphone } as const;
-const ACTIVE = ['IN_PROGRESS', 'AWAITING_APPROVAL'];
+const CH_ICON: Partial<Record<CallAttempt['channel'], typeof Phone>> = { SMS: MessageSquare, VOICE: Phone, EMAIL: Mail, IN_APP: Smartphone };
+/** A call without a status may still be running, so its actions stay available and the backend decides. */
+const ACTIVE = ['IN_PROGRESS', 'AWAITING_APPROVAL', 'UNKNOWN'];
+// The collection always sends a note with an outcome.
+const DEFAULT_NOTE = 'Recorded in CrewRail';
 
 export function CallPanel({ callId, showLink }: { callId: string | null; showLink?: boolean }) {
   const q = useCall(callId, 5_000);
@@ -43,7 +47,7 @@ export function CallView({ call, showLink }: { call: Call; showLink?: boolean })
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={call.status} pulse={call.status === 'IN_PROGRESS'} />
-        <Badge tone="outline">{call.mode}</Badge>
+        {call.mode !== 'UNKNOWN' && <Badge tone="outline">{call.mode}</Badge>}
         <span className="text-xs text-muted-foreground">Started {fmtRelative(call.startedAt)}{call.startedBy ? ` by ${call.startedBy}` : ''}</span>
         <MockBadge sources={['calls.get']} />
         {showLink && <Link to={`/calling/${call.id}`} className="ml-auto inline-flex items-center text-xs font-medium text-primary hover:underline">Details <ChevronRight className="h-3 w-3" /></Link>}
@@ -51,7 +55,7 @@ export function CallView({ call, showLink }: { call: Call; showLink?: boolean })
       {call.status === 'AWAITING_APPROVAL' && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 p-2.5 text-sm">
           <span>Supervised call — approve contacting the next candidate.</span>
-          {canInitiate && <Button size="sm" onClick={() => advance.mutate({ params: { id: call.id } })} loading={advance.isPending} disabled={!online}><SkipForward /> Contact next</Button>}
+          {canInitiate && <Button size="sm" endpoint="calls.advance" onClick={() => advance.mutate({ params: { id: call.id } })} loading={advance.isPending} disabled={!online}><SkipForward /> Contact next</Button>}
         </div>
       )}
       <ol className="space-y-2" aria-label="Call attempts, most recent first">
@@ -61,14 +65,14 @@ export function CallView({ call, showLink }: { call: Call; showLink?: boolean })
           return (
             <li key={a.id} className={cn('rounded-lg border p-2.5', pending && active && 'border-cyan/50 bg-cyan/5')}>
               <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted"><Icon className="h-3.5 w-3.5" aria-label={CHANNEL_LABEL[a.channel]} /></span>
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted"><Icon className="h-3.5 w-3.5" aria-label={CHANNEL_LABEL[a.channel] ?? 'Channel not provided'} /></span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-sm font-semibold">#{a.sequence} {a.employeeName}</span>
                     <StatusBadge status={a.deliveryStatus} />
                     {a.outcome ? <StatusBadge status={a.outcome} /> : active && <StatusBadge status="CALLING" label="Awaiting response" pulse />}
                   </div>
-                  <p className="text-[11px] text-muted-foreground">{CHANNEL_LABEL[a.channel]} · sent {fmtTime(a.startedAt)}{a.respondedAt ? ` · responded ${fmtTime(a.respondedAt)}` : ''}{a.recordedBy ? ` · recorded by ${a.recordedBy}` : ''}</p>
+                  <p className="text-[11px] text-muted-foreground">{CHANNEL_LABEL[a.channel] ?? 'Channel not provided'} · sent {fmtTime(a.startedAt)}{a.respondedAt ? ` · responded ${fmtTime(a.respondedAt)}` : ''}{a.recordedBy ? ` · recorded by ${a.recordedBy}` : ''}</p>
                   {a.note && <p className="mt-1 text-xs italic">“{a.note}”</p>}
                 </div>
                 {pending && active && canRecord && <Button size="sm" variant="outline" onClick={() => setRecordFor(a)} disabled={!online}>Record outcome</Button>}
@@ -81,7 +85,7 @@ export function CallView({ call, showLink }: { call: Call; showLink?: boolean })
       {active && (
         <div className="flex flex-wrap gap-2 border-t pt-3">
           {canOverride && <Button variant="outline" size="sm" onClick={() => setOverrideOpen(true)} disabled={!online}><ShieldQuestion /> Request override</Button>}
-          {canInitiate && <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setCancelOpen(true)} disabled={!online}><Ban /> Cancel call</Button>}
+          {canInitiate && <Button variant="ghost" size="sm" className="text-destructive" endpoint="calls.cancel" onClick={() => setCancelOpen(true)} disabled={!online}><Ban /> Cancel call</Button>}
         </div>
       )}
       <RecordOutcomeDialog call={call} attempt={recordFor} onClose={() => setRecordFor(null)} />
@@ -101,7 +105,7 @@ function RecordOutcomeDialog({ call, attempt, onClose }: { call: Call; attempt: 
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Record outcome — {attempt?.employeeName}</DialogTitle>
-          <DialogDescription>Attempt #{attempt?.sequence} via {attempt ? CHANNEL_LABEL[attempt.channel] : ''}, sent {fmtDayTime(attempt?.startedAt)}.</DialogDescription>
+          <DialogDescription>Attempt #{attempt?.sequence} via {attempt ? CHANNEL_LABEL[attempt.channel] ?? 'an unknown channel' : ''}, sent {fmtDayTime(attempt?.startedAt)}.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Outcome">
           {CALL_OUTCOMES.map((o) => (
@@ -116,7 +120,7 @@ function RecordOutcomeDialog({ call, attempt, onClose }: { call: Call; attempt: 
         </Field>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={!outcome} loading={record.isPending} onClick={async () => { await record.mutateAsync({ params: { id: call.id, attemptId: attempt!.id }, body: { outcome, note: note || undefined } }); setOutcome(''); setNote(''); onClose(); }}>Record</Button>
+          <Button disabled={!outcome} loading={record.isPending} onClick={async () => { await record.mutateAsync({ params: { id: call.id, attemptId: attempt!.id }, body: outcomePayload({ outcome, note: note.trim() || DEFAULT_NOTE }) }); setOutcome(''); setNote(''); onClose(); }}>Record</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -129,7 +133,7 @@ function OverrideDialog({ call, open, onOpenChange }: { call: Call; open: boolea
   const [employeeId, setEmployeeId] = useState('');
   const [reasonCode, setReasonCode] = useState('');
   const [note, setNote] = useState('');
-  const excluded = (cands.data ?? []).filter((c) => !c.eligible);
+  const excluded = (cands.data ?? []).filter((c) => c.eligible !== true);
   const chosen = excluded.find((c) => c.employeeId === employeeId);
   const valid = employeeId && reasonCode && note.trim().length >= 10;
   return (
@@ -142,7 +146,7 @@ function OverrideDialog({ call, open, onOpenChange }: { call: Call; open: boolea
         <div className="space-y-3">
           <Field label="Employee" required htmlFor="ov-emp">
             <NativeSelect id="ov-emp" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
-              <option value="">{cands.isLoading ? 'Loading…' : excluded.length ? 'Select excluded employee…' : 'No excluded employees'}</option>
+              <option value="">{cands.isLoading ? 'Loading…' : cands.isError ? 'Candidates could not be loaded' : excluded.length ? 'Select excluded employee…' : 'No excluded employees'}</option>
               {excluded.map((c) => <option key={c.employeeId} value={c.employeeId}>{c.name} — {c.exclusionReasons[0] ?? 'excluded'}</option>)}
             </NativeSelect>
           </Field>
@@ -165,7 +169,7 @@ function OverrideDialog({ call, open, onOpenChange }: { call: Call; open: boolea
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={!valid} loading={req.isPending} onClick={async () => { await req.mutateAsync({ params: { id: call.id }, body: { employeeId, reasonCode, note } }); setEmployeeId(''); setReasonCode(''); setNote(''); onOpenChange(false); }}>Submit for approval</Button>
+          <Button disabled={!valid} loading={req.isPending} onClick={async () => { await req.mutateAsync({ params: { id: call.id }, body: overridePayload({ employeeId, reasonCode, note: note.trim() }) }); setEmployeeId(''); setReasonCode(''); setNote(''); onOpenChange(false); }}>Submit for approval</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

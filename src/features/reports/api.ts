@@ -1,34 +1,33 @@
 import { useMutation } from '@tanstack/react-query';
-import { request } from '@/lib/api/client';
-import { useApiItem, useApiList, useApiMutation } from '@/lib/api/hooks';
+import { endpointAvailable, request } from '@/lib/api/client';
+import { numberOrNull, sendOnce, useApiItem, useApiList, useApiMutation } from '@/lib/api/hooks';
 import { downloadBlob } from '@/lib/utils';
 import type { DashboardReport, SavedReport } from '@/types/domain';
 
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
-const num = (v: unknown) => (typeof v === 'number' ? v : Number(v ?? 0) || 0);
 
-/** Backend shape for /v1/reports/dashboard is not yet specified; missing fields render as 0 / empty. */
+/** Backend shape for /v1/reports/dashboard is not yet specified; missing figures stay null ("—") and missing series stay empty. */
 export function normalizeDashboard(r: Partial<DashboardReport> & Record<string, unknown>): DashboardReport {
   return {
-    totalEmployees: num(r.totalEmployees),
-    availableCrew: num(r.availableCrew),
-    onDutyCrew: num(r.onDutyCrew),
-    restingCrew: num(r.restingCrew),
-    onLeave: num(r.onLeave),
-    openVacancies: num(r.openVacancies),
-    filledVacancies: num(r.filledVacancies),
-    totalTrains: num(r.totalTrains),
-    totalTerminals: num(r.totalTerminals),
-    totalYards: num(r.totalYards),
-    complianceAlerts: num(r.complianceAlerts),
-    expiringQualifications: num(r.expiringQualifications),
+    totalEmployees: numberOrNull(r.totalEmployees),
+    availableCrew: numberOrNull(r.availableCrew),
+    onDutyCrew: numberOrNull(r.onDutyCrew),
+    restingCrew: numberOrNull(r.restingCrew),
+    onLeave: numberOrNull(r.onLeave),
+    openVacancies: numberOrNull(r.openVacancies),
+    filledVacancies: numberOrNull(r.filledVacancies),
+    totalTrains: numberOrNull(r.totalTrains),
+    totalTerminals: numberOrNull(r.totalTerminals),
+    totalYards: numberOrNull(r.totalYards),
+    complianceAlerts: numberOrNull(r.complianceAlerts),
+    expiringQualifications: numberOrNull(r.expiringQualifications),
     availabilityTrend: arr(r.availabilityTrend),
     workforceByCraft: arr(r.workforceByCraft),
     vacancyTrend: arr(r.vacancyTrend),
     callingPerformance: arr(r.callingPerformance),
     coverage: arr(r.coverage),
     compliance: arr(r.compliance),
-    generatedAt: String(r.generatedAt ?? new Date().toISOString()),
+    generatedAt: typeof r.generatedAt === 'string' ? r.generatedAt : null,
   };
 }
 
@@ -39,7 +38,13 @@ export interface DashboardFilters {
   craft?: string;
   boardId?: string;
 }
-export const useDashboard = (f: DashboardFilters = {}) => useApiItem<DashboardReport>(['dashboard', f], 'reports.dashboard', { query: { ...f }, map: normalizeDashboard, refetchInterval: 60_000 });
+/**
+ * The collection defines no filters for the dashboard. Sending them would imply the figures are
+ * filtered when they are not, so they are sent only once the backend has the analytics API.
+ */
+export const DASHBOARD_FILTERS_AVAILABLE = endpointAvailable('reports.analytics');
+const contractFilters = (f: DashboardFilters) => (DASHBOARD_FILTERS_AVAILABLE ? { ...f } : {});
+export const useDashboard = (f: DashboardFilters = {}) => useApiItem<DashboardReport>(['dashboard', contractFilters(f)], 'reports.dashboard', { query: contractFilters(f), map: normalizeDashboard, refetchInterval: 60_000 });
 
 export interface Analytics extends DashboardReport {
   responseTimes: { date: string; p50: number; p90: number }[];
@@ -49,7 +54,18 @@ export interface Analytics extends DashboardReport {
   demand: { date: string; demand: number; supply: number; forecast: boolean }[];
   qualificationExpiry: { month: string; expiring: number }[];
 }
-export const useAnalytics = (f: DashboardFilters) => useApiItem<Analytics>(['analytics', f], 'reports.analytics', { query: { ...f } });
+/** Uses the dashboard endpoint while the backend has no analytics API; series it lacks stay empty. */
+export const normalizeAnalytics = (r: Partial<Analytics> & Record<string, unknown>): Analytics => ({
+  ...normalizeDashboard(r),
+  responseTimes: arr(r.responseTimes),
+  overtime: arr(r.overtime),
+  mileage: arr(r.mileage),
+  overrides: arr(r.overrides),
+  demand: arr(r.demand),
+  qualificationExpiry: arr(r.qualificationExpiry),
+});
+export const ANALYTICS_SOURCE = DASHBOARD_FILTERS_AVAILABLE ? 'reports.analytics' : 'reports.dashboard';
+export const useAnalytics = (f: DashboardFilters) => useApiItem<Analytics>(['dashboard', 'analytics', contractFilters(f)], ANALYTICS_SOURCE, { query: contractFilters(f), map: normalizeAnalytics });
 
 export interface ReportQuery {
   dataset: string;
@@ -74,9 +90,9 @@ export const useSaveReport = () => useApiMutation<SavedReport>('reports.save', {
 
 export function useDownloadCallLog() {
   return useMutation({
-    mutationFn: async ({ from, to }: { from: string; to: string }) => {
+    mutationFn: ({ from, to }: { from: string; to: string }) => sendOnce('reports.callLogCsv', [from, to], async () => {
       const csv = await request<string>('reports.callLogCsv', { query: { from, to }, responseType: 'text' });
       downloadBlob(csv, `call-log-${from.slice(0, 10)}-to-${to.slice(0, 10)}.csv`);
-    },
+    }),
   });
 }

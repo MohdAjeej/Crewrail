@@ -56,6 +56,9 @@ export interface DataTableProps<T> {
   exportPermission?: Permission;
 }
 
+/** One shared array: a new one per render makes the table reset its page endlessly and freezes the browser. */
+const NO_ROWS: unknown[] = [];
+
 export function DataTable<T>({
   columns, data, loading, error, onRetry, getRowId, onRowClick, searchable = true, searchPlaceholder = 'Search…', toolbar, actions,
   exportName, exportTitle, exportColumns, pageSize = 15, selectable, bulkActions, empty, rowClassName, initialSort = [], dense, virtualize, maxHeight = 560, className, caption, exportPermission,
@@ -88,7 +91,7 @@ export function DataTable<T>({
   }, [columns, selectable]);
 
   const table = useReactTable({
-    data: data ?? [],
+    data: data ?? (NO_ROWS as T[]),
     columns: cols,
     state: { sorting, globalFilter, columnVisibility: visibility, rowSelection: selection },
     onSortingChange: setSorting,

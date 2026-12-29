@@ -20,13 +20,15 @@ import { DecisionDialog } from '../components/DecisionDialog';
 
 const TYPE_COLOR: Record<string, string> = { VACATION: 'var(--series-1)', SICK: 'var(--series-2)', PERSONAL: 'var(--series-3)', BOOK_OFF: 'var(--series-4)', REST: 'var(--series-5)', BEREAVEMENT: 'var(--series-6)', TRAINING: 'var(--series-7)' };
 
+const leaveType = (t: string) => (t === 'UNKNOWN' ? '—' : t.replace('_', ' '));
+
 export function LeavePage() {
   const pending = usePendingLeave();
   const [decide, setDecide] = useState<{ r: LeaveRequest; approve: boolean } | null>(null);
   const [type, setType] = useState('');
   const columns = useMemo<ColumnDef<LeaveRequest, unknown>[]>(() => [
     { accessorKey: 'employeeName', header: 'Employee', cell: ({ getValue }) => <span className="font-medium">{getValue() as string}</span> },
-    { accessorKey: 'type', header: 'Type', cell: ({ getValue }) => (getValue() as string).replace('_', ' ') },
+    { accessorKey: 'type', header: 'Type', cell: ({ getValue }) => leaveType(getValue() as string) },
     { accessorKey: 'from', header: 'From', cell: ({ getValue }) => fmtDateTime(getValue() as string) },
     { accessorKey: 'to', header: 'To', cell: ({ getValue }) => fmtDateTime(getValue() as string) },
     { accessorKey: 'note', header: 'Note', cell: ({ getValue }) => <span className="line-clamp-2 max-w-xs text-xs">{(getValue() as string) || '—'}</span> },
@@ -47,7 +49,7 @@ export function LeavePage() {
       <PageHeader title="Leave & availability" description="Requests, calendar and staffing availability. Approval limits are enforced by the backend." icon={<CalendarOff />} sources={['leave.pending']} />
       <Tabs defaultValue="pending">
         <TabsList variant="line">
-          <TabsTrigger value="pending">Pending ({pending.data?.length ?? 0})</TabsTrigger>
+          <TabsTrigger value="pending">Pending ({pending.data?.length ?? '—'})</TabsTrigger>
           <TabsTrigger value="calendar">Calendar</TabsTrigger>
           <TabsTrigger value="availability">Availability</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
@@ -119,7 +121,7 @@ function History() {
   const q = useLeaveHistory();
   const columns = useMemo<ColumnDef<LeaveRequest, unknown>[]>(() => [
     { accessorKey: 'employeeName', header: 'Employee' },
-    { accessorKey: 'type', header: 'Type', cell: ({ getValue }) => (getValue() as string).replace('_', ' ') },
+    { accessorKey: 'type', header: 'Type', cell: ({ getValue }) => leaveType(getValue() as string) },
     { accessorKey: 'from', header: 'From', cell: ({ getValue }) => fmtDate(getValue() as string) },
     { accessorKey: 'to', header: 'To', cell: ({ getValue }) => fmtDate(getValue() as string) },
     { accessorKey: 'status', header: 'Status', cell: ({ getValue }) => <StatusBadge status={getValue() as string} /> },

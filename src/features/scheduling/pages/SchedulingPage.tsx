@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Can, ConfirmDialog, ErrorState, FilterSelect, PageHeader, TableSkeleton } from '@/components/common';
 import { useTerminals } from '@/features/master-data/api';
 import { useOnline } from '@/hooks';
+import { endpointAvailable } from '@/lib/api/client';
 import { usePermission } from '@/lib/auth/store';
 import { useUiStore } from '@/stores/ui';
 import { TZ, TZ_LABEL, fmtDateTime } from '@/lib/format';
@@ -94,7 +95,7 @@ export function SchedulingPage() {
   };
 
   const onSelect = (arg: DateSelectArg) => {
-    if (!canWrite || !online) return;
+    if (!canWrite || !online || !endpointAvailable('schedule.create')) return;
     setDrawer({ open: true, seed: { start: fromWall(arg.start), end: fromWall(arg.end) } });
     arg.view.calendar.unselect();
   };
@@ -111,7 +112,7 @@ export function SchedulingPage() {
         icon={<CalendarDays />}
         sources={['schedule.list']}
         meta={<span>All times shown in {TZ} ({TZ_LABEL})</span>}
-        actions={<Can permission="schedule:write"><Button onClick={() => setDrawer({ open: true, seed: { start: addHours(startOfDay(new Date()), 30).toISOString(), end: addHours(startOfDay(new Date()), 38).toISOString() } })} disabled={!online}><Plus /> New assignment</Button></Can>}
+        actions={<Can permission="schedule:write"><Button endpoint="schedule.create" onClick={() => setDrawer({ open: true, seed: { start: addHours(startOfDay(new Date()), 30).toISOString(), end: addHours(startOfDay(new Date()), 38).toISOString() } })} disabled={!online}><Plus /> New assignment</Button></Can>}
       />
       <Tabs value={tab} onValueChange={setTab}>
         <div className="flex flex-wrap items-center justify-between gap-2">

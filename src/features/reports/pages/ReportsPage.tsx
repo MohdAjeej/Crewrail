@@ -51,7 +51,7 @@ export function ReportsPage() {
         <Card>
           <CardHeader><CardTitle>Saved reports</CardTitle><CardDescription>Custom reports built by your team.</CardDescription></CardHeader>
           <CardContent className="space-y-1.5">
-            {!saved.data?.length ? <EmptyState title={saved.isLoading ? 'Loading…' : 'No saved reports'} compact /> : saved.data.map((r) => (
+            {!saved.data?.length ? <EmptyState title={saved.isLoading ? 'Loading…' : saved.isError ? 'Saved reports are not available' : 'No saved reports'} compact /> : saved.data.map((r) => (
               <Link key={r.id} to={`/reports/builder?saved=${r.id}`} className="flex items-center justify-between gap-2 rounded-lg border p-2.5 text-sm hover:bg-muted/60">
                 <div className="min-w-0"><p className="truncate font-medium">{r.name}</p><p className="truncate text-xs text-muted-foreground">{datasetByKey(r.dataset)?.label} · {r.createdBy} · {fmtRelative(r.updatedAt)}</p></div>
                 {r.schedule && <Badge tone="info" className="shrink-0">{r.schedule.frequency.toLowerCase()} · {r.schedule.format}</Badge>}

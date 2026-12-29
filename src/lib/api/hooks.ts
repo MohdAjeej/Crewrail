@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { asArray, request, type RequestOptions } from './client';
+import { asArray, endpointAvailable, request, type RequestOptions } from './client';
 import type { EndpointId } from './endpoints';
 
 type Q = RequestOptions['query'];
@@ -46,6 +46,65 @@ export function useApiItem<T>(key: QueryKey, id: EndpointId, opts: ItemOpts<T> =
   });
 }
 
+/** null when the backend sent nothing usable; a missing number is never shown as 0. */
+export function numberOrNull(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Records returned by this session's own writes. The backend has no "get by ID" or list API for
+ * several resources, so its create/publish responses are kept in the query cache (memory only,
+ * cleared at sign-out).
+ */
+export type RecordKind = 'board' | 'vacancy' | 'rule' | 'call' | 'bid-cycle' | 'vacation-run';
+type Raw = Record<string, unknown>;
+const createdKey = (kind: RecordKind) => ['created', kind];
+
+function rememberRecord(qc: QueryClient, kind: RecordKind, response: unknown, params?: Params) {
+  const r: Raw = response && typeof response === 'object' && !Array.isArray(response) ? (response as Raw) : {};
+  const id = String(r.id ?? params?.id ?? '');
+  if (!id) return;
+  qc.setQueryDefaults(createdKey(kind), { gcTime: Infinity, staleTime: Infinity });
+  qc.setQueryData<Raw[]>(createdKey(kind), (old = []) => [{ ...old.find((x) => x.id === id), ...r, id }, ...old.filter((x) => x.id !== id)]);
+}
+
+export function useCreatedRecords<T = Raw>(kind: RecordKind, map?: (raw: never) => T): T[] {
+  const { data } = useQuery<Raw[]>({ queryKey: createdKey(kind), queryFn: () => [], enabled: false, staleTime: Infinity, gcTime: Infinity });
+  return (data ?? []).map((r) => (map ? map(r as never) : (r as T)));
+}
+
+interface RecordOpts<T> {
+  kind: RecordKind;
+  map: (raw: never) => T;
+  /** Contract endpoint whose list may contain the record. */
+  list?: { id: EndpointId; query?: Q; map: (raw: never) => T };
+  /** Called when nothing is known about the ID. Default: a record holding only its ID, so ID-based actions still work. */
+  missing?: () => never;
+}
+
+/** One record by ID, for resources whose "get" endpoint may not exist in the backend. */
+export function useRecord<T>(key: QueryKey, getId: EndpointId, id: string | undefined, opts: RecordOpts<T>) {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: key,
+    enabled: !!id,
+    queryFn: async ({ signal }) => {
+      if (endpointAvailable(getId)) return opts.map(await request<never>(getId, { signal, params: { id: id! } }));
+      if (opts.list) {
+        const rows = asArray<Raw>(await request<unknown>(opts.list.id, { signal, query: opts.list.query }));
+        const hit = rows.find((r) => String(r.id) === id);
+        if (hit) return opts.list.map(hit as never);
+      }
+      const own = qc.getQueryData<Raw[]>(createdKey(opts.kind))?.find((r) => r.id === id);
+      if (own) return opts.map(own as never);
+      if (opts.missing) return opts.missing();
+      return opts.map({ id } as never);
+    },
+  });
+}
+
 export interface MutationVars {
   params?: Params;
   body?: unknown;
@@ -53,15 +112,34 @@ export interface MutationVars {
   idempotencyKey?: string;
 }
 
-/** Mutation by endpoint id with cache invalidation and success toast. */
-export function useApiMutation<TRes = unknown>(id: EndpointId, opts: { invalidate?: QueryKey[]; success?: string | ((r: TRes) => string); onSuccess?: (r: TRes, v: MutationVars) => void } = {}) {
+/** Writes in flight, by endpoint and payload. */
+const inFlight = new Map<string, Promise<unknown>>();
+
+/**
+ * Runs `send` unless the identical write is already in flight, in which case the caller joins
+ * that request. A double click therefore results in one request and one set of side effects.
+ */
+export function sendOnce<T>(id: string, vars: unknown, send: () => Promise<T>): Promise<T> {
+  const key = `${id}:${JSON.stringify(vars)}`;
+  const running = inFlight.get(key);
+  if (running) return running as Promise<T>;
+  const p = send().finally(() => inFlight.delete(key));
+  inFlight.set(key, p);
+  return p;
+}
+
+/** Mutation by endpoint id with cache invalidation, duplicate-submit protection and success toast. */
+export function useApiMutation<TRes = unknown>(id: EndpointId, opts: { invalidate?: QueryKey[]; remember?: RecordKind; success?: string | ((r: TRes) => string); onSuccess?: (r: TRes, v: MutationVars) => void } = {}) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: MutationVars) => request<TRes>(id, v),
-    onSuccess: (r, v) => {
-      opts.invalidate?.forEach((k) => qc.invalidateQueries({ queryKey: k }));
-      if (opts.success) toast.success(typeof opts.success === 'function' ? opts.success(r) : opts.success);
-      opts.onSuccess?.(r, v);
-    },
+    mutationFn: (v: MutationVars) =>
+      sendOnce(id, [v.params, v.query, v.body], async () => {
+        const r = await request<TRes>(id, v);
+        if (opts.remember) rememberRecord(qc, opts.remember, r, v.params);
+        opts.invalidate?.forEach((k) => void qc.invalidateQueries({ queryKey: k }));
+        if (opts.success) toast.success(typeof opts.success === 'function' ? opts.success(r) : opts.success);
+        opts.onSuccess?.(r, v);
+        return r;
+      }),
   });
 }

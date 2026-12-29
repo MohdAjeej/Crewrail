@@ -1,18 +1,22 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Loader2, ArrowRight, Info, KeyRound } from 'lucide-react';
+import { ShieldCheck, Loader2, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Field } from '@/components/common/Form';
 import { Badge } from '@/components/ui/badge';
 import { useAuthStore } from '@/lib/auth/store';
-import { ROLE_ORDER, ROLES } from '@/lib/auth/permissions';
-import { devSignIn, entraSignIn } from '@/lib/auth/session';
-import { env, entraConfigured } from '@/lib/env';
-import { cn } from '@/lib/utils';
-import type { RoleKey } from '@/types/domain';
+import { ROLES } from '@/lib/auth/permissions';
+import { useEntraInteraction } from '@/lib/auth/interaction';
+import { completeEntraSignIn, entraSignIn, entraSignInInterrupted, hasEntraResponse, prepareEntraSignIn } from '@/lib/auth/session';
+import { entraConfigured } from '@/lib/env';
 import { Brand, LogoMark } from '@/app/shell/Brand';
 import { RailwayArt } from './RailwayArt';
+import { AuthLoading } from './StatusPages';
+
+// Written inline, not via DEV_LOGIN_ENABLED, so production builds drop the form and its chunk.
+const DevSignIn =
+  import.meta.env.MODE !== 'production' && import.meta.env.VITE_ENABLE_DEV_LOGIN === 'true'
+    ? lazy(() => import('../components/DevSignIn'))
+    : null;
 
 function MicrosoftLogo() {
   return (
@@ -29,33 +33,32 @@ export function LoginPage() {
   const { status, user, error } = useAuthStore();
   const loc = useLocation();
   const nav = useNavigate();
-  const [role, setRole] = useState<RoleKey>('DISPATCHER');
-  const [actorId, setActorId] = useState(ROLES.DISPATCHER.actorId);
   const [msLoading, setMsLoading] = useState(false);
-  const [devLoading, setDevLoading] = useState(false);
+  const msBusy = useEntraInteraction((s) => s.busy);
+  // The registered redirect URI may be /login, so this page also completes a Microsoft sign-in.
+  const [completing, setCompleting] = useState(() => entraConfigured && (hasEntraResponse() || entraSignInInterrupted()));
   const from = (loc.state as { from?: string } | null)?.from;
 
+  useEffect(() => { void prepareEntraSignIn(); }, []);
+  useEffect(() => {
+    if (!completing) return;
+    void completeEntraSignIn().then((u) => {
+      if (u) nav(ROLES[u.activeRole].home, { replace: true });
+      else setCompleting(false);
+    });
+  }, [completing, nav]);
+
+  if (completing) return <AuthLoading />;
   if (status === 'authenticated' && user) return <Navigate to={from && from !== '/' ? from : ROLES[user.activeRole].home} replace />;
 
-  const pickRole = (r: RoleKey) => {
-    setRole(r);
-    setActorId(ROLES[r].actorId);
-  };
-  const devLogin = async () => {
-    setDevLoading(true);
-    try {
-      const u = await devSignIn(role, actorId.trim() || ROLES[role].actorId, ROLES[role].sampleName);
-      nav(from && from !== '/' ? from : ROLES[u.activeRole].home, { replace: true });
-    } finally {
-      setDevLoading(false);
-    }
-  };
   const msLogin = async () => {
+    if (msLoading || msBusy) return;
     setMsLoading(true);
     try {
       await entraSignIn();
     } catch (e) {
       useAuthStore.getState().setError(e instanceof Error ? e.message : 'Sign-in failed');
+    } finally {
       setMsLoading(false);
     }
   };
@@ -98,7 +101,7 @@ export function LoginPage() {
             </div>
           )}
 
-          <Button size="lg" variant="navy" className="mt-6 w-full" onClick={msLogin} disabled={!entraConfigured || msLoading} aria-describedby={!entraConfigured ? 'entra-hint' : undefined}>
+          <Button size="lg" variant="navy" className="mt-6 w-full" onClick={msLogin} disabled={!entraConfigured || msLoading || msBusy} aria-describedby={!entraConfigured ? 'entra-hint' : undefined}>
             {msLoading ? <Loader2 className="animate-spin" /> : <MicrosoftLogo />}
             {msLoading ? 'Redirecting to Microsoft…' : 'Sign in with Microsoft'}
           </Button>
@@ -108,40 +111,10 @@ export function LoginPage() {
             </p>
           )}
 
-          {env.authMode === 'dev' && (
-            <div className="mt-8">
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <div className="h-px flex-1 bg-border" />
-                <span className="flex items-center gap-1"><KeyRound className="h-3 w-3" /> Development sign-in</span>
-                <div className="h-px flex-1 bg-border" />
-              </div>
-              <p className="mt-3 text-xs text-muted-foreground">
-                The backend currently identifies users via the <code className="rounded bg-muted px-1">X-Actor-Id</code> header. Choose a workspace to explore; this option is disabled when <code className="rounded bg-muted px-1">VITE_AUTH_MODE=msal</code>.
-              </p>
-              <fieldset className="mt-3">
-                <legend className="sr-only">Workspace role</legend>
-                <div className="grid grid-cols-2 gap-2">
-                  {ROLE_ORDER.map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => pickRole(r)}
-                      aria-pressed={role === r}
-                      className={cn('rounded-lg border bg-card p-2.5 text-left transition-colors hover:border-primary/50', role === r && 'border-primary ring-1 ring-primary')}
-                    >
-                      <p className="text-sm font-medium">{ROLES[r].label}</p>
-                      <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">{ROLES[r].description}</p>
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <Field label="Actor ID" hint="Sent as X-Actor-Id. For employees use an employee id, e.g. emp-0001." className="mt-3">
-                <Input value={actorId} onChange={(e) => setActorId(e.target.value)} autoComplete="off" spellCheck={false} />
-              </Field>
-              <Button className="mt-4 w-full" size="lg" onClick={devLogin} loading={devLoading || status === 'authenticating'}>
-                Continue as {ROLES[role].label} <ArrowRight />
-              </Button>
-            </div>
+          {DevSignIn && (
+            <Suspense fallback={null}>
+              <DevSignIn onSignedIn={(u) => nav(from && from !== '/' ? from : ROLES[u.activeRole].home, { replace: true })} />
+            </Suspense>
           )}
 
           <p className="mt-8 flex items-center gap-1.5 text-xs text-muted-foreground">

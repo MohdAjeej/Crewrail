@@ -4,7 +4,6 @@ import { isMocked } from '@/lib/api/client';
 import { env } from '@/lib/env';
 import { buildHandlers, startMockTicker } from './handlers';
 
-/** Starts Mock Service Worker for endpoints that are mocked in the current API mode. */
 /**
  * Dev/test-only failure injection: set localStorage['crewrail.mockFail'] to a path regex
  * (e.g. "^/v1/admin/users") and matching mocked requests return HTTP 500. Used by E2E tests
@@ -18,6 +17,7 @@ const failureInjector = http.all('*', ({ request }) => {
   return undefined;
 });
 
+/** Starts Mock Service Worker for the automated tests (VITE_API_MODE=mock). */
 export async function startMocks() {
   const worker = setupWorker(failureInjector, ...buildHandlers(isMocked));
   await worker.start({
@@ -25,6 +25,6 @@ export async function startMocks() {
     quiet: true,
     serviceWorker: { url: '/mockServiceWorker.js' },
   });
-  if (env.apiMode === 'mock' || isMocked('calls.start')) startMockTicker();
+  startMockTicker();
   console.info(`[CrewRail] Mock Service Worker active — API mode "${env.apiMode}". Synthetic data only.`);
 }

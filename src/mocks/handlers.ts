@@ -8,8 +8,9 @@ import { addMinutes, differenceInCalendarDays, parseISO } from 'date-fns';
 import type * as D from '@/types/domain';
 import { endpoints, type EndpointId } from '@/lib/api/endpoints';
 import { env } from '@/lib/env';
+import { DEV_ACCOUNTS } from '@/lib/auth/devAccounts';
 import { ROLE_PERMISSIONS, ROLES } from '@/lib/auth/permissions';
-import { db, ensureSeeded, eligibleFor, computeAwards, nextId, terminalName, employeeName, helpers } from './db';
+import { type MockEmployee, type MockRule, db, ensureSeeded, eligibleFor, computeAwards, nextId, terminalName, employeeName, helpers } from './db';
 import { runReport } from './reports';
 import { emitMockEvent } from './events';
 
@@ -17,7 +18,14 @@ type Resolver = HttpResponseResolver<Record<string, string>, D.Id | never, never
 const json = <T,>(data: T, status = 200) => HttpResponse.json(data as never, { status });
 const notFound = (what: string) => HttpResponse.json({ message: `${what} not found` }, { status: 404 });
 const bad = (message: string, errors?: Record<string, string>) => HttpResponse.json({ message, errors }, { status: 422 });
-const actor = (req: Request) => req.headers.get('X-Actor-Id') ?? 'anonymous';
+const MOCK_ACTORS: Record<D.RoleKey, string> = { ADMIN: 'admin-1', DISPATCHER: 'dispatcher-1', SCHEDULER: 'scheduler-1', SUPERVISOR: 'supervisor-1', MANAGER: 'manager-1', EMPLOYEE: 'emp-0001' };
+const TOKEN_PREFIX = 'mock-token.';
+/** Role carried by the token this mock backend issued, as the real backend would read it from its JWT. */
+const tokenRole = (req: Request) => {
+  const role = req.headers.get('Authorization')?.replace(`Bearer ${TOKEN_PREFIX}`, '') as D.RoleKey | undefined;
+  return role && role in MOCK_ACTORS ? role : null;
+};
+const actor = (req: Request) => { const r = tokenRole(req); return r ? MOCK_ACTORS[r] : 'anonymous'; };
 const q = (req: Request) => new URL(req.url).searchParams;
 const body = async <T,>(req: Request): Promise<T> => {
   try {
@@ -98,11 +106,19 @@ function dashboard(): D.DashboardReport {
 
 const handlers: Partial<Record<EndpointId, Resolver>> = {
   // ── Session / shell ──
-  'session.me': ({ request }) => {
-    const a = actor(request);
-    const role = (Object.values(ROLES).find((r) => r.actorId === a)?.key ?? (a.startsWith('emp-') ? 'EMPLOYEE' : 'ADMIN')) as D.RoleKey;
+  'auth.devLogin': async ({ request }) => {
+    const b = await body<{ username?: string; name?: string; roles?: D.RoleKey[] }>(request);
+    const role = b.roles?.[0];
+    if (!role || !(role in MOCK_ACTORS)) return bad('Unknown role', { roles: 'Unknown role' });
+    return json({ accessToken: `${TOKEN_PREFIX}${role}` });
+  },
+  'auth.roles': () => json(Object.keys(MOCK_ACTORS)),
+  'auth.me': ({ request }) => {
+    const role = tokenRole(request);
+    if (!role) return json({ message: 'Not signed in' }, 401);
+    const a = MOCK_ACTORS[role];
     const perms = db.rolePermissions.get(role) ?? ROLE_PERMISSIONS[role];
-    return json({ id: a, roles: [role], permissions: perms, terminals: ['ALL'], employeeId: role === 'EMPLOYEE' ? a : undefined, name: role === 'EMPLOYEE' ? employeeName(a) : undefined });
+    return json({ id: a, roles: [role], permissions: perms, terminals: ['ALL'], employeeId: role === 'EMPLOYEE' ? a : undefined, username: DEV_ACCOUNTS[role].username, name: role === 'EMPLOYEE' ? employeeName(a) : DEV_ACCOUNTS[role].name });
   },
   'search.global': ({ request }) => {
     const term = (q(request).get('q') ?? '').toLowerCase().trim();
@@ -135,7 +151,7 @@ const handlers: Partial<Record<EndpointId, Resolver>> = {
   'employees.create': async ({ request }) => {
     const b = await body<D.EmployeeInput>(request);
     if (db.employees.some((e) => e.number === b.number)) return bad('Employee number already exists', { number: 'Already in use' });
-    const e: D.Employee = { availability: 'AVAILABLE', restrictions: [], status: 'ACTIVE', ...b, id: nextId('emp'), homeTerminalName: terminalName(b.homeTerminalId) };
+    const e: MockEmployee = { availability: 'AVAILABLE', restrictions: [], status: 'ACTIVE', ...b, seniorityRank: b.seniorityRank ?? 0, id: nextId('emp'), homeTerminalName: terminalName(b.homeTerminalId) };
     db.employees.push(e);
     db.employeeHistory.set(e.id, [{ id: nextId('hist'), effectiveFrom: e.joiningDate ?? iso().slice(0, 10), field: 'Employment status', previous: '—', next: e.status, changedBy: actor(request), reason: 'Created in CrewRail' }]);
     audit('EMPLOYEE_CREATED', actor(request), { entityType: 'EMPLOYEE', entityId: e.id, employee: e.name, newValue: b });
@@ -599,7 +615,7 @@ const handlers: Partial<Record<EndpointId, Resolver>> = {
   },
   'rules.draft': async ({ request }) => {
     const b = await body<Partial<D.Rule>>(request);
-    const r: D.Rule = { name: b.type ?? 'New rule', category: 'DUTY_HOURS', conditions: [], priority: 3, condition: {}, scope: 'GLOBAL', type: 'CUSTOM', outcome: 'WARNING', effectiveFrom: iso().slice(0, 10), ...b, id: nextId('RULE'), status: 'DRAFT', version: 1, createdBy: actor(request), createdAt: iso(), approvedBy: null } as D.Rule;
+    const r: MockRule = { name: b.type ?? 'New rule', category: 'DUTY_HOURS', conditions: [], priority: 3, condition: {}, scope: 'GLOBAL', type: 'CUSTOM', outcome: 'WARNING', effectiveFrom: iso().slice(0, 10), ...b, id: nextId('RULE'), status: 'DRAFT', version: 1, createdBy: actor(request), createdAt: iso(), approvedBy: null } as MockRule;
     db.rules.unshift(r);
     audit('RULE_DRAFTED', actor(request), { entityType: 'RULE', entityId: r.id, ruleVersion: 'v1', newValue: b });
     return json(r, 201);
@@ -763,8 +779,8 @@ const handlers: Partial<Record<EndpointId, Resolver>> = {
   'mileage.list': () => json(db.mileage),
   'overtime.list': () => json(db.overtime),
   'equalization.summary': () => json(db.boards.slice(0, 6).flatMap((b) => {
-    const avg = b.members.reduce((s, m) => s + m.overtimeHours, 0) / Math.max(1, b.members.length);
-    return b.members.slice(0, 6).map((m) => ({ employeeId: m.employeeId, employeeName: m.name, boardName: b.name, overtimeHours: m.overtimeHours, mileage: m.mileage, deviationPct: avg ? Math.round(((m.overtimeHours - avg) / avg) * 100) : 0 }));
+    const avg = b.members.reduce((s, m) => s + (m.overtimeHours ?? 0), 0) / Math.max(1, b.members.length);
+    return b.members.slice(0, 6).map((m) => ({ employeeId: m.employeeId, employeeName: m.name, boardName: b.name, overtimeHours: m.overtimeHours, mileage: m.mileage, deviationPct: avg ? Math.round((((m.overtimeHours ?? 0) - avg) / avg) * 100) : 0 }));
   })),
   'payroll.export': ({ request }) => {
     const sp = q(request);

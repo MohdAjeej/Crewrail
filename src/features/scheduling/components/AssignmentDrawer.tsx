@@ -182,12 +182,12 @@ export function AssignmentDrawer({ open, onOpenChange, assignment, seed }: { ope
           <SheetFooter className="flex-wrap">
             {assignment && canWrite && assignment.status !== 'CANCELLED' && (
               <div className="mr-auto flex gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setConfirm('replace')} disabled={!online}>Request replacement</Button>
-                <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setConfirm('cancel')} disabled={!online}>Cancel assignment</Button>
+                <Button endpoint="schedule.replacement" type="button" variant="outline" size="sm" onClick={() => setConfirm('replace')} disabled={!online}>Request replacement</Button>
+                <Button endpoint="schedule.cancel" type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setConfirm('cancel')} disabled={!online}>Cancel assignment</Button>
               </div>
             )}
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-            {!readOnly && <Button type="submit" disabled={blocked || !online} title={blocked ? 'Resolve conflicts reported by the backend' : !online ? 'Unavailable offline' : undefined} loading={create.isPending || update.isPending}>{assignment ? 'Save changes' : 'Create assignment'}</Button>}
+            {!readOnly && <Button endpoint={assignment ? 'schedule.update' : 'schedule.create'} type="submit" disabled={blocked || !online} title={blocked ? 'Resolve conflicts reported by the backend' : !online ? 'Unavailable offline' : undefined} loading={create.isPending || update.isPending}>{assignment ? 'Save changes' : 'Create assignment'}</Button>}
           </SheetFooter>
         </form>
         <ConfirmDialog

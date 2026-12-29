@@ -42,7 +42,7 @@ export function MyProfile() {
         <CardHeader className="pb-2"><CardTitle className="text-base">Employment</CardTitle><CardDescription>Changes are made by your crew office.</CardDescription></CardHeader>
         <CardContent><DescriptionList columns={2} items={[
           { label: 'Classification', value: e.craft }, { label: 'Home terminal', value: e.homeTerminalName ?? '—' },
-          { label: 'Seniority date', value: fmtDate(e.seniorityDate) }, { label: 'Seniority rank', value: `#${e.seniorityRank}` },
+          { label: 'Seniority date', value: fmtDate(e.seniorityDate) }, { label: 'Seniority rank', value: e.seniorityRank == null ? '—' : `#${e.seniorityRank}` },
           { label: 'Qualifications', value: e.qualifications.join(', ') || '—' }, { label: 'Email', value: e.email ?? '—' },
         ]} /></CardContent>
       </Card>
@@ -61,7 +61,7 @@ export function MyProfile() {
             <Field label="to" htmlFor="mp-q2"><Input id="mp-q2" type="time" value={prefs.quietHours?.end ?? ''} disabled={!prefs.quietHours} onChange={(ev) => setPrefs((p) => ({ ...p, quietHours: { start: p.quietHours?.start ?? '', end: ev.target.value } }))} /></Field>
           </div>
           <p className="text-xs text-muted-foreground">Quiet hours do not apply to emergency call-outs while you are on a board.</p>
-          <Button size="lg" className="w-full" disabled={!online || !dirty || !!phoneErr || !!chanErr || !prefs.channels.length} loading={save.isPending} onClick={() => save.mutate({ body: { phone, contactPreferences: prefs } })}>Save contact preferences</Button>
+          <Button endpoint="me.updateContact" size="lg" className="w-full" disabled={!online || !dirty || !!phoneErr || !!chanErr || !prefs.channels.length} loading={save.isPending} onClick={() => save.mutate({ body: { phone, contactPreferences: prefs } })}>Save contact preferences</Button>
         </CardContent>
       </Card>
       <Button variant="outline" className="w-full" onClick={() => void signOut()}><LogOut /> Sign out</Button>
