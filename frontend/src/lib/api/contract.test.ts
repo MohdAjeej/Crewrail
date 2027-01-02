@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import collection from '../../../docs/crewrail.postman_collection.json';
 import { endpoints } from './endpoints';
+import { operationBody } from './operationBody';
 import * as p from './payloads';
 
 interface Item { name: string; item?: Item[]; request?: { method: string; url: string | { raw: string }; body?: { raw?: string }; header?: { key: string }[] } }
@@ -15,12 +16,12 @@ const key = (r: (typeof all)[number]) => `${r.method} ${shape(urlOf(r))}`;
 const available = Object.values(endpoints).filter((e) => e.status === 'available');
 
 describe('endpoint registry', () => {
-  it('marks exactly the 76 collection endpoints, and the 3 kept from the earlier collection, as available', () => {
+  it('marks exactly the 122 collection endpoints, and the 2 kept from the earlier collection, as available', () => {
     const contract = [...new Set(all.map(key))].sort();
-    expect(all).toHaveLength(81);
-    expect(contract).toHaveLength(76);
+    expect(all).toHaveLength(127);
+    expect(contract).toHaveLength(122);
     expect(available.filter((e) => !e.earlierContract).map((e) => `${e.method} ${shape(e.path)}`).sort()).toEqual(contract);
-    expect(available.filter((e) => e.earlierContract).map((e) => `${e.method} ${shape(e.path)}`).sort()).toEqual(['POST /v1/me/notices/{}/acknowledge', 'POST /v1/vacation-runs/{}/publish', 'PUT /v1/me/bids/{}']);
+    expect(available.filter((e) => e.earlierContract).map((e) => `${e.method} ${shape(e.path)}`).sort()).toEqual(['POST /v1/me/notices/{}/acknowledge', 'PUT /v1/me/bids/{}']);
   });
 
   it('does not list a contract endpoint as missing', () => {
@@ -38,6 +39,21 @@ describe('endpoint registry', () => {
 describe('request bodies', () => {
   // Every builder gets the collection's own body plus an extra field, and must return the body unchanged.
   const builders: Record<string, (b: never) => unknown> = {
+    'POST /v1/attendance': (b) => operationBody('attendance.record', b),
+    'POST /v1/attendance/manual': (b) => operationBody('attendance.manual', b),
+    'POST /v1/time-corrections': (b) => operationBody('attendance.requestCorrection', b),
+    'POST /v1/time-corrections/{}/approve': (b) => operationBody('attendance.approve', b),
+    'POST /v1/time-corrections/{}/reject': (b) => operationBody('attendance.reject', b),
+    'POST /v1/operational-events': (b) => operationBody('ops.events.create', b),
+    'POST /v1/schedule-templates': (b) => operationBody('schedule.createTemplate', b),
+    'POST /v1/mileage': (b) => operationBody('mileage.record', b),
+    'POST /v1/notifications/templates': (b) => operationBody('admin.createTemplate', b),
+    'POST /v1/notifications': (b) => operationBody('notifications.send', b),
+    'POST /v1/continuity/snapshots': (b) => operationBody('continuity.create', b),
+    'PUT /v1/privacy/retention-policies': (b) => operationBody('privacy.savePolicy', b),
+    'POST /v1/privacy/legal-holds': (b) => operationBody('privacy.createHold', b),
+    'POST /v1/privacy/requests': (b) => operationBody('privacy.createRequest', b),
+    'POST /v1/reports/query': (b) => operationBody('reports.run', b),
     'POST /api/employees': p.employeePayload,
     'PUT /api/employees/{}': p.employeeProfilePayload,
     'PUT /v1/terminals/{}': p.terminalPayload,

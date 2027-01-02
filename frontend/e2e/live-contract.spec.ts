@@ -320,3 +320,43 @@ for (const role of Object.keys(ROLE_LABEL) as Role[]) {
     }
   });
 }
+
+// Exercise the new actions through the live components and a local contract stub.
+test('updated collection validates time intervals and submits typed manual attendance', async ({ page }) => {
+  stub.override['GET /v1/attendance'] = { json: [] };
+  await signIn(page, 'ADMIN');
+  await open(page, '/attendance');
+  await page.getByRole('button', { name: 'Record Attendance (Manual)' }).click();
+  const form = page.getByRole('dialog');
+  await form.locator('[name=employeeId]').selectOption(ID.emp);
+  for (const [name, value] of Object.entries({ workDate: '2028-02-03', clockInAt: '2028-02-03T08:00', clockOutAt: '2028-02-03T07:00', miles: '120', status: 'PRESENT', notes: 'Test shift' })) {
+    await form.locator('[name='+name+']').fill(value);
+  }
+  await confirm(page, 'Confirm');
+  await expect(form.getByRole('alert')).toBeVisible();
+  expect(stub.writes('POST','/v1/attendance/manual')).toHaveLength(0);
+  await form.locator('[name=clockOutAt]').fill('2028-02-03T16:00');
+  await confirm(page, 'Confirm');
+  await done('POST','/v1/attendance/manual');
+  expect(body('POST','/v1/attendance/manual')).toMatchObject({ employeeId: ID.emp, miles:120, notes:'Test shift' });
+});
+
+test('updated collection uses the returned correction ID and sends only the decision note', async ({ page }) => {
+  stub.override['GET /v1/time-corrections'] = { json: [{id:'corr-test',employeeId:ID.emp,status:'PENDING'}] };
+  await signIn(page,'ADMIN');
+  await open(page,'/attendance?tab=corrections');
+  await page.getByRole('button',{name:'Approve Time Correction'}).click();
+  await page.getByRole('dialog').locator('[name=note]').fill('Checked');
+  await confirm(page,'Confirm');
+  await done('POST','/v1/time-corrections/corr-test/approve');
+  expect(body('POST','/v1/time-corrections/corr-test/approve')).toEqual({note:'Checked'});
+});
+
+test('updated collection renders the audit verification verdict', async ({page})=>{
+  stub.override['GET /v1/audit/verify-chain']={json:{valid:false,checkedCount:42}};
+  await signIn(page,'ADMIN');
+  await open(page,'/admin/audit');
+  await page.getByRole('button',{name:'Verify Audit Hash Chain'}).click();
+  await confirm(page,'Confirm');
+  await expect(page.getByText('false',{exact:true}).first()).toBeVisible();
+});

@@ -1,3 +1,4 @@
+import { ContractPanel, liveContract } from '@/features/common/ContractPanel';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -198,7 +199,7 @@ export function SchedulingPage() {
           <Legend />
         </TabsContent>
 
-        <TabsContent value="templates"><TemplatesPanel /></TabsContent>
+        <TabsContent value="templates">{liveContract ? <ContractPanel name="templates" /> : <TemplatesPanel />}</TabsContent>
       </Tabs>
 
       <AssignmentDrawer open={drawer.open} onOpenChange={(o) => setDrawer((d) => ({ ...d, open: o }))} assignment={drawer.a} seed={drawer.seed} />

@@ -1,3 +1,4 @@
+import { ContractPanel } from '@/features/common/ContractPanel';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -20,6 +21,7 @@ export function IntegrationsPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Integrations" description="Exchange HR, time and payroll data as files. Automatic connections are not available yet." icon={<Plug />} />
+      <ContractPanel name="batches" />
       <FileInterfaces />
     </div>
   );

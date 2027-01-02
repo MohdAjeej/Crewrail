@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a7f3c8e2-4b1d-4e9a-9c2f-1d5e8a3b6f01",
     "name": "Crew Rail API",
-    "description": "Complete Postman collection for Crew Rail controllers (60% Core PDF Implementation + Auth).",
+    "description": "Complete Postman collection for Crew Rail controllers (All RFP Core & Technical Backend APIs + Auth).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -117,6 +117,41 @@
       "type": "string"
     },
     {
+      "key": "correctionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "opEventId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "templateId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notificationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "snapshotId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "holdId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "privacyRequestId",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "noticeId",
       "value": "00000000-0000-0000-0000-000000000004",
       "type": "string"
@@ -155,7 +190,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"admin@ontc.ca\",\n  \"name\": \"ONTC System Admin\",\n  \"roles\": [\n    \"SYSTEM_ADMIN\"\n  ]\n}",
+              "raw": "{\n  \"username\": \"admin@ontc.ca\",\n  \"name\": \"ONTC System Admin\",\n  \"roles\": [\"SYSTEM_ADMIN\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -204,7 +239,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"dispatcher@ontc.ca\",\n  \"name\": \"ONTC Dispatcher\",\n  \"roles\": [\n    \"DISPATCHER\"\n  ]\n}",
+              "raw": "{\n  \"username\": \"dispatcher@ontc.ca\",\n  \"name\": \"ONTC Dispatcher\",\n  \"roles\": [\"DISPATCHER\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -253,7 +288,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"scheduler@ontc.ca\",\n  \"name\": \"ONTC Scheduler\",\n  \"roles\": [\n    \"SCHEDULER\"\n  ]\n}",
+              "raw": "{\n  \"username\": \"scheduler@ontc.ca\",\n  \"name\": \"ONTC Scheduler\",\n  \"roles\": [\"SCHEDULER\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -302,7 +337,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"supervisor@ontc.ca\",\n  \"name\": \"ONTC Supervisor\",\n  \"roles\": [\n    \"SUPERVISOR\"\n  ]\n}",
+              "raw": "{\n  \"username\": \"supervisor@ontc.ca\",\n  \"name\": \"ONTC Supervisor\",\n  \"roles\": [\"SUPERVISOR\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -351,7 +386,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"manager@ontc.ca\",\n  \"name\": \"ONTC Manager\",\n  \"roles\": [\n    \"MANAGER\"\n  ]\n}",
+              "raw": "{\n  \"username\": \"manager@ontc.ca\",\n  \"name\": \"ONTC Manager\",\n  \"roles\": [\"MANAGER\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -400,7 +435,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{employeeId}}\",\n  \"name\": \"ONTC Employee\",\n  \"roles\": [\n    \"EMPLOYEE\"\n  ]\n}",
+              "raw": "{\n  \"username\": \"{{employeeId}}\",\n  \"name\": \"ONTC Employee\",\n  \"roles\": [\"EMPLOYEE\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -505,7 +540,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"number\": \"EMP-001\",\n  \"name\": \"John Doe\",\n  \"craft\": \"Engineer\",\n  \"seniorityDate\": \"2020-05-15\",\n  \"seniorityRank\": 12,\n  \"qualifications\": [\n    \"LOCO_ENG\",\n    \"AIR_BRAKE\"\n  ]\n}",
+              "raw": "{\n  \"number\": \"EMP-001\",\n  \"name\": \"John Doe\",\n  \"craft\": \"Engineer\",\n  \"seniorityDate\": \"2020-05-15\",\n  \"seniorityRank\": 12,\n  \"qualifications\": [\"LOCO_ENG\", \"AIR_BRAKE\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -652,7 +687,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"qualifications\": [\n    \"LOCO_ENG\",\n    \"AIR_BRAKE\",\n    \"YARD_FOREMAN\"\n  ]\n}",
+              "raw": "{\n  \"qualifications\": [\"LOCO_ENG\", \"AIR_BRAKE\", \"YARD_FOREMAN\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1067,7 +1102,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"JOB-414-ENG\",\n  \"name\": \"Train 414 Locomotive Engineer\",\n  \"craft\": \"Engineer\",\n  \"terminalId\": \"{{terminalId}}\",\n  \"requiredQualifications\": [\n    \"LOCO_ENG\"\n  ]\n}",
+              "raw": "{\n  \"code\": \"JOB-414-ENG\",\n  \"name\": \"Train 414 Locomotive Engineer\",\n  \"craft\": \"Engineer\",\n  \"terminalId\": \"{{terminalId}}\",\n  \"requiredQualifications\": [\"LOCO_ENG\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1412,7 +1447,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"type\": \"MAX_DUTY\",\n  \"scope\": \"GLOBAL\",\n  \"condition\": {\n    \"maxHours\": 12\n  },\n  \"outcome\": \"BLOCK\",\n  \"effectiveFrom\": \"2027-01-01\",\n  \"effectiveTo\": \"2027-12-31\"\n}",
+              "raw": "{\n  \"type\": \"MAX_DUTY\",\n  \"scope\": \"GLOBAL\",\n  \"condition\": { \"maxHours\": 12 },\n  \"outcome\": \"BLOCK\",\n  \"effectiveFrom\": \"2027-01-01\",\n  \"effectiveTo\": \"2027-12-31\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1602,7 +1637,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jobId\": \"{{jobId}}\",\n  \"boardId\": \"{{boardId}}\",\n  \"startAt\": \"2027-01-03T16:00:00Z\",\n  \"expectedMinutes\": 480,\n  \"requiredQualifications\": [\n    \"LOCO_ENG\"\n  ]\n}",
+              "raw": "{\n  \"jobId\": \"{{jobId}}\",\n  \"boardId\": \"{{boardId}}\",\n  \"startAt\": \"2027-01-03T16:00:00Z\",\n  \"expectedMinutes\": 480,\n  \"requiredQualifications\": [\"LOCO_ENG\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2281,7 +2316,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jobIds\": [\n    \"{{jobId}}\"\n  ],\n  \"opens\": \"2027-01-02T00:00:00Z\",\n  \"closes\": \"2027-01-10T23:59:59Z\"\n}",
+              "raw": "{\n  \"jobIds\": [\"{{jobId}}\"],\n  \"opens\": \"2027-01-02T00:00:00Z\",\n  \"closes\": \"2027-01-10T23:59:59Z\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2296,6 +2331,39 @@
               "path": [
                 "v1",
                 "bid-cycles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Bid Cycles",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/bid-cycles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "bid-cycles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Bid Cycle",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/bid-cycles/{{cycleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "bid-cycles",
+                "{{cycleId}}"
               ]
             }
           }
@@ -2337,7 +2405,37 @@
           }
         },
         {
+          "name": "List Vacation Runs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/vacation-runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vacation-runs"
+              ]
+            }
+          }
+        },
+        {
           "name": "Preview Vacation Run",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('vacationRunId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -2363,6 +2461,42 @@
               "path": [
                 "v1",
                 "vacation-runs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Vacation Allocations",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/vacation-runs/{{vacationRunId}}/allocations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vacation-runs",
+                "{{vacationRunId}}",
+                "allocations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Publish Vacation Run",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/vacation-runs/{{vacationRunId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vacation-runs",
+                "{{vacationRunId}}",
+                "publish"
               ]
             }
           }
@@ -2427,6 +2561,1101 @@
                   "key": "to",
                   "value": "2027-12-31"
                 }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Integration Batches",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/integration/batches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "integration",
+                "batches"
+              ]
+            }
+          }
+        },
+        {
+          "name": "HR Reconcile",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/integration/hr-reconcile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "integration",
+                "hr-reconcile"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attendance & Time Corrections",
+      "item": [
+        {
+          "name": "List Attendance",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/attendance?from=2027-01-01&to=2027-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-12-31"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Record Attendance (Auto)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"{{employeeId}}\",\n  \"workDate\": \"2027-01-02\",\n  \"clockInAt\": \"2027-01-02T08:00:00Z\",\n  \"clockOutAt\": \"2027-01-02T16:00:00Z\",\n  \"status\": \"PRESENT\",\n  \"miles\": 140,\n  \"notes\": \"Auto clock-in\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/attendance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "attendance"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Record Attendance (Manual)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"{{employeeId}}\",\n  \"workDate\": \"2027-01-02\",\n  \"clockInAt\": \"2027-01-02T08:00:00Z\",\n  \"clockOutAt\": \"2027-01-02T16:00:00Z\",\n  \"status\": \"PRESENT\",\n  \"miles\": 140,\n  \"notes\": \"Shift completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/attendance/manual",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "attendance",
+                "manual"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Time Corrections",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/time-corrections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "time-corrections"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Request Time Correction",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('correctionId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"{{employeeId}}\",\n  \"requestedStartAt\": \"2027-01-02T07:45:00Z\",\n  \"requestedEndAt\": \"2027-01-02T16:15:00Z\",\n  \"reason\": \"Early call-in\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/time-corrections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "time-corrections"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Approve Time Correction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Verified with dispatcher\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/time-corrections/{{correctionId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "time-corrections",
+                "{{correctionId}}",
+                "approve"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reject Time Correction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Insufficient log evidence\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/time-corrections/{{correctionId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "time-corrections",
+                "{{correctionId}}",
+                "reject"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operational Events, Templates & Mileage",
+      "item": [
+        {
+          "name": "List Operational Events",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/operational-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "operational-events"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Operational Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('opEventId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventType\": \"TRAIN_DELAY\",\n  \"trainId\": \"{{trainId}}\",\n  \"delayMinutes\": 45,\n  \"effectiveFrom\": \"2027-01-02T10:00:00Z\",\n  \"description\": \"Track maintenance delay\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/operational-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "operational-events"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resolve Operational Event",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/operational-events/{{opEventId}}/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "operational-events",
+                "{{opEventId}}",
+                "resolve"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Schedule Templates",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/schedule-templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "schedule-templates"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Schedule Template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('templateId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"TPL-NORTH-01\",\n  \"name\": \"Northlander Morning\",\n  \"craft\": \"CONDUCTOR\",\n  \"terminalId\": \"{{terminalId}}\",\n  \"boardId\": \"{{boardId}}\",\n  \"jobId\": \"{{jobId}}\",\n  \"daysOfWeek\": \"MON,WED,FRI\",\n  \"startTimeLocal\": \"06:30\",\n  \"durationMinutes\": 480,\n  \"timezone\": \"America/Toronto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/schedule-templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "schedule-templates"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Generate Vacancies from Template",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/schedule-templates/{{templateId}}/generate?from=2027-01-01&to=2027-01-07",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "schedule-templates",
+                "{{templateId}}",
+                "generate"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-07"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Mileage Ledger",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/mileage?from=2027-01-01&to=2027-01-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "mileage"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-31"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Record Mileage Entry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"{{employeeId}}\",\n  \"boardId\": \"{{boardId}}\",\n  \"workDate\": \"2027-01-02\",\n  \"miles\": 165,\n  \"guaranteedMiles\": 150,\n  \"reason\": \"Northlander Run\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/mileage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "mileage"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mileage Equalization",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/mileage/equalization?from=2027-01-01&to=2027-01-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "mileage",
+                "equalization"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-31"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications, Continuity & Privacy",
+      "item": [
+        {
+          "name": "List Notification Templates",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/notifications/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "notifications",
+                "templates"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Notification Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SHIFT_CALL\",\n  \"channel\": \"SMS\",\n  \"subject\": \"Duty Call\",\n  \"bodyTemplate\": \"Report for {{job}} at {{time}}.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/notifications/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "notifications",
+                "templates"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Notifications",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "notifications"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send Notification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('notificationId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientEmployeeId\": \"{{employeeId}}\",\n  \"channel\": \"IN_APP\",\n  \"subject\": \"Duty Notice\",\n  \"body\": \"Your shift starts at 06:30.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "notifications"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Retry Notification",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/notifications/{{notificationId}}/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "notifications",
+                "{{notificationId}}",
+                "retry"
+              ]
+            }
+          }
+        },
+        {
+          "name": "My Notices (Self Service)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/me/notices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "me",
+                "notices"
+              ]
+            }
+          }
+        },
+        {
+          "name": "My Board Position (Self Service)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/me/board-position",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "me",
+                "board-position"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Continuity Snapshots",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/continuity/snapshots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "continuity",
+                "snapshots"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Continuity Snapshot",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('snapshotId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"snapshotType\": \"MANUAL_BACKUP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/continuity/snapshots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "continuity",
+                "snapshots"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Download Continuity Snapshot",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/continuity/snapshots/{{snapshotId}}/download",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "continuity",
+                "snapshots",
+                "{{snapshotId}}",
+                "download"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Privacy Retention Policies",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/privacy/retention-policies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "privacy",
+                "retention-policies"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upsert Privacy Retention Policy",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dataDomain\": \"AUDIT_LOGS\",\n  \"retentionDays\": 2555,\n  \"legalHoldOverride\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/privacy/retention-policies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "privacy",
+                "retention-policies"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Legal Holds",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/privacy/legal-holds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "privacy",
+                "legal-holds"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Place Legal Hold",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('holdId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"{{employeeId}}\",\n  \"reason\": \"Union grievance preservation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/privacy/legal-holds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "privacy",
+                "legal-holds"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Release Legal Hold",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/privacy/legal-holds/{{holdId}}/release",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "privacy",
+                "legal-holds",
+                "{{holdId}}",
+                "release"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Privacy Requests",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/privacy/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "privacy",
+                "requests"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Privacy Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body && body.id) { pm.collectionVariables.set('privacyRequestId', body.id); }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"{{employeeId}}\",\n  \"requestType\": \"EXPORT\",\n  \"notes\": \"Employee FIPPA request\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/privacy/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "privacy",
+                "requests"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Complete Privacy Request",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/v1/privacy/requests/{{privacyRequestId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "privacy",
+                "requests",
+                "{{privacyRequestId}}",
+                "complete"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export Employee Data (Privacy)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/data-exports/employee/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "data-exports",
+                "employee",
+                "{{employeeId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Staffing Forecast Report",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/staffing-forecast?from=2027-01-01&to=2027-01-07",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "staffing-forecast"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-07"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ad Hoc Report Query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dataset\": \"EMPLOYEES\",\n  \"status\": \"ACTIVE\",\n  \"limit\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/query",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "query"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export Attendance CSV",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/reports/attendance.csv?from=2027-01-01&to=2027-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "reports",
+                "attendance.csv"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-12-31"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verify Audit Hash Chain",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v1/audit/verify-chain",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "audit",
+                "verify-chain"
               ]
             }
           }

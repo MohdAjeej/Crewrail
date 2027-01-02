@@ -1,3 +1,4 @@
+import { ContractPanel } from '@/features/common/ContractPanel';
 import { Button } from '@/components/ui/button';
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -34,6 +35,7 @@ export function AuditLogPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Audit log" description="Security-relevant and operational actions as recorded by the backend. Nothing can be changed here." icon={<History />} sources={['audit.search']} meta={<span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3 w-3" /> Read-only</span>} />
+      <ContractPanel name="audit" />
       {q.hasNextPage && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span role="status">Search, filters and exports cover loaded events only.</span>

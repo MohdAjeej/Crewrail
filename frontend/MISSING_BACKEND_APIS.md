@@ -2,7 +2,7 @@
 
 > **Generated** from `src/lib/api/endpoints.ts` by `npm run docs:api`. Do not edit by hand.
 
-221 proposed operations fall outside the supplied collection. These paths describe frontend requirements and need backend confirmation. Absence from Postman does not establish that a service is unavailable on the server.
+195 proposed operations fall outside the supplied collection. These paths describe frontend requirements and need backend confirmation. Absence from Postman does not establish that a service is unavailable on the server.
 
 ## Most needed
 
@@ -11,9 +11,6 @@ The following gaps limit workflows beyond the current contract.
 | Need | Blocks |
 |---|---|
 | List calls | Monitoring calls across sessions. Pending overrides have a separate endpoint. |
-| List and get bid cycles; open cycles for an employee | Tracking cycles; employees bidding without typing IDs |
-| List vacation runs | Reviewing and publishing a run after signing in again |
-| List personal notices and calls | Employee workspace beyond the provided self-service requests |
 | Duty/rest overview | Seeing who is near a limit without opening each employee |
 | Dashboard filters | Date, terminal, classification and board filters on dashboards |
 
@@ -24,7 +21,6 @@ The following gaps limit workflows beyond the current contract.
 | Function | Method | Suggested path | Request | Response | UI permission |
 |---|---|---|---|---|---|
 | Global search across employees, trains, vacancies, boards | GET | `/v1/search` | ?q=string&limit=number | { results: { type, id, label, sublabel, href }[] } | `authenticated` |
-| Notification centre feed for current user | GET | `/v1/notifications` | — | AppNotification[] | `authenticated` |
 | Mark notifications as read | POST | `/v1/notifications/read` | { ids: string[] \| "ALL" } | — | `authenticated` |
 | Recent operational activity | GET | `/v1/activity` | ?terminalId&limit | ActivityItem[] | `dashboard:view` |
 | Server-Sent Events stream (vacancy.*, call.*, board.*, compliance.*) | GET | `/v1/events` | — | text/event-stream; event: <topic>, data: JSON | `authenticated` |
@@ -82,8 +78,6 @@ The following gaps limit workflows beyond the current contract.
 |---|---|---|---|---|---|
 | Modify / move assignment | PUT | `/v1/assignments/:id` | Partial<Assignment> | Assignment | `schedule:write` |
 | Request replacement → creates vacancy | POST | `/v1/assignments/:id/replacement-request` | { reason } | Vacancy | `schedule:write` |
-| Schedule templates | GET | `/v1/schedule-templates` | — | ScheduleTemplate[] | `schedule:read` |
-| Create template | POST | `/v1/schedule-templates` | Omit<ScheduleTemplate,"id"> | ScheduleTemplate | `schedule:write` |
 | Generate assignments from template | POST | `/v1/schedule-templates/:id/apply` | { from, to } | { created: number, conflicts: string[] } | `schedule:write` |
 
 ### Vacancies
@@ -132,7 +126,6 @@ The following gaps limit workflows beyond the current contract.
 
 | Function | Method | Suggested path | Request | Response | UI permission |
 |---|---|---|---|---|---|
-| List vacation runs | GET | `/v1/vacation-runs` | — | VacationRun[] | `vacation:admin` |
 | Reverse unpublished run | POST | `/v1/vacation-runs/:id/reverse` | { reason } | — | `vacation:publish` |
 | Manual allocation override (pre-publication) | PUT | `/v1/vacation-runs/:id/allocations/:employeeId` | { weeks: {start,end}[], reason } | VacationRun | `vacation:admin` |
 | Entitlements, periods, concurrency limits | GET | `/v1/vacation/settings` | — | { entitlements: {yearsService, weeks}[], periods: {name,start,end,maxConcurrent}[], autoAllocate: boolean } | `vacation:admin` |
@@ -143,22 +136,14 @@ The following gaps limit workflows beyond the current contract.
 
 | Function | Method | Suggested path | Request | Response | UI permission |
 |---|---|---|---|---|---|
-| Daily attendance records | GET | `/v1/attendance` | ?date&terminalId&status | AttendanceRecord[] | `attendance:read` |
-| Manual time entry (requires approval) | POST | `/v1/attendance/manual` | { employeeId, date, orderedAt, onDutyAt, offDutyAt, reason } | — | `attendance:write` |
-| Time correction requests | GET | `/v1/time-corrections` | — | TimeCorrection[] | `attendance:read` |
-| Submit time correction | POST | `/v1/time-corrections` | — | — | `attendance:write` |
 | Approve / deny time, mileage, overtime or correction | POST | `/v1/time-approvals/:id/decision` | { approved, note, kind } | — | `attendance:approve` |
-| Mileage records | GET | `/v1/mileage` | — | MileageRecord[] | `attendance:read` |
 | Overtime records | GET | `/v1/overtime` | — | OvertimeRecord[] | `attendance:read` |
-| Overtime / mileage equalization summary | GET | `/v1/equalization` | — | EqualizationRow[] | `attendance:read` |
 | Payroll export batch status | GET | `/v1/integration/payroll-export/batches` | — | PayrollExportBatch[] | `payroll:export` |
 
 ### Bidding
 
 | Function | Method | Suggested path | Request | Response | UI permission |
 |---|---|---|---|---|---|
-| List bid cycles | GET | `/v1/bid-cycles` | — | BidCycle[] | `bidding:read` |
-| Bid cycle detail | GET | `/v1/bid-cycles/:id` | — | BidCycle | `bidding:read` |
 | Submitted bids | GET | `/v1/bid-cycles/:id/bids` | — | { employeeId, employeeName, seniorityRank, rankedJobIds[], submittedAt, revisions }[] | `bidding:admin` |
 | Published awards | GET | `/v1/bid-cycles/:id/awards` | — | BidAward[] | `bidding:read` |
 
@@ -167,8 +152,6 @@ The following gaps limit workflows beyond the current contract.
 | Function | Method | Suggested path | Request | Response | UI permission |
 |---|---|---|---|---|---|
 | My leave balances | GET | `/v1/me/leave-balances` | — | LeaveBalance[] | `self:read` |
-| Notices | GET | `/v1/me/notices` | — | Notice[] | `self:read` |
-| My board positions | GET | `/v1/me/board-position` | — | { boardId, boardName, position, total, ahead: number, estimatedCallAt }[] | `self:read` |
 | My pending / recent call-outs | GET | `/v1/me/calls` | — | { attemptId, callId, vacancyLabel, startAt, expiresAt, status, outcome }[] | `self:read` |
 | Accept / refuse call-out | POST | `/v1/me/calls/:attemptId/response` | { outcome: ACCEPTED\|REFUSED\|UNAVAILABLE, note } | — | `self:write` |
 | Open cycles and my submitted bids | GET | `/v1/me/bids` | — | { cycle: BidCycle, jobs: Job[], rankedJobIds: string[], award?: BidAward }[] | `self:read` |
@@ -195,11 +178,9 @@ The following gaps limit workflows beyond the current contract.
 | Function | Method | Suggested path | Request | Response | UI permission |
 |---|---|---|---|---|---|
 | Management analytics series | GET | `/v1/reports/analytics` | ?from&to&terminalId | — | `reports:read` |
-| Run report definition (builder & standard reports) | POST | `/v1/reports/query` | { dataset, columns, filters, groupBy, aggregation, measure } | { columns: string[], rows: object[] } | `reports:read` |
 | Saved reports | GET | `/v1/reports/saved` | — | SavedReport[] | `reports:read` |
 | Save / schedule report | POST | `/v1/reports/saved` | SavedReport | — | `reports:write` |
 | Server-side export (XLSX / PDF / CSV) | POST | `/v1/reports/export` | { definition, format } | binary file | `reports:export` |
-| Crew required and available per day | GET | `/v1/reports/staffing-forecast` | ?from=date&to=date&terminalId&craft | { date, required, available, shortage }[] | `reports:read` |
 
 ### Administration
 
@@ -213,24 +194,16 @@ The following gaps limit workflows beyond the current contract.
 | Permission catalogue | GET | `/v1/admin/permissions` | — | { key, label, group }[] | `admin:roles` |
 | Organisation settings | GET | `/v1/admin/settings` | — | OrgSettings | `admin:settings` |
 | Update organisation settings | PUT | `/v1/admin/settings` | — | — | `admin:settings` |
-| Notification templates | GET | `/v1/admin/notification-templates` | — | NotificationTemplate[] | `admin:notifications` |
 | Update template | PUT | `/v1/admin/notification-templates/:id` | — | — | `admin:notifications` |
 | Server-rendered template preview | POST | `/v1/admin/notification-templates/:id/preview` | { sample: Record<string,string> } | { subject, body } | `admin:notifications` |
 | Notification delivery history | GET | `/v1/admin/notifications` | ?status&channel | NotificationLog[] | `admin:notifications` |
-| Retry failed notification | POST | `/v1/admin/notifications/:id/retry` | — | — | `admin:notifications` |
 
 ### Privacy
 
 | Function | Method | Suggested path | Request | Response | UI permission |
 |---|---|---|---|---|---|
-| Retention policies | GET | `/v1/privacy/retention-policies` | — | RetentionPolicy[] | `privacy:admin` |
-| Legal holds | GET | `/v1/privacy/legal-holds` | — | LegalHold[] | `privacy:admin` |
-| Place legal hold | POST | `/v1/privacy/legal-holds` | — | — | `privacy:admin` |
-| Access, correction, export and deletion requests | GET | `/v1/privacy/requests` | — | PrivacyRequest[] | `privacy:admin` |
 | Update request status | POST | `/v1/privacy/requests/:id/status` | { status, note } | — | `privacy:admin` |
-| Log a privacy request received from an employee | POST | `/v1/privacy/requests` | { kind: ACCESS\|CORRECTION\|EXPORT\|DELETION, employeeId, detail } | PrivacyRequest | `privacy:admin` |
 | Change a retention period | PUT | `/v1/privacy/retention-policies/:id` | { retentionYears, action, basis, reason } | — | `privacy:admin` |
-| Release a legal hold | POST | `/v1/privacy/legal-holds/:id/release` | { reason } | — | `privacy:admin` |
 
 ### Offline
 
@@ -258,8 +231,6 @@ The following gaps limit workflows beyond the current contract.
 
 | Function | Method | Suggested path | Request | Response | UI permission |
 |---|---|---|---|---|---|
-| List operational events | GET | `/v1/operational-events` | — | { id, status, type, severity, terminalId, trainId, jobId, assignmentId, occurredAt, delayMinutes, description, history?: { at, actor, action, note }[] }[] | `ops:read` |
-| Add operational event | POST | `/v1/operational-events` | { type, severity, terminalId, trainId, jobId, assignmentId, occurredAt, delayMinutes, description } | { id, status, type, severity, terminalId, trainId, jobId, assignmentId, occurredAt, delayMinutes, description, history?: { at, actor, action, note }[] } | `ops:write` |
 | Change operational event | PUT | `/v1/operational-events/:id` | { type, severity, terminalId, trainId, jobId, assignmentId, occurredAt, delayMinutes, description } | { id, status, type, severity, terminalId, trainId, jobId, assignmentId, occurredAt, delayMinutes, description, history?: { at, actor, action, note }[] } | `ops:write` |
 | Change status of operational event | POST | `/v1/operational-events/:id/status` | { status, reason? } | { id, status, type, severity, terminalId, trainId, jobId, assignmentId, occurredAt, delayMinutes, description, history?: { at, actor, action, note }[] } | `ops:write` |
 | Assignments and crew affected by an event | GET | `/v1/operational-events/:id/impact` | — | { assignments: { id, jobName, position, employeeName, start, end, status }[], crew: { employeeId, name, availability, availableAt }[], vacancyIds: string[] } | `ops:read` |

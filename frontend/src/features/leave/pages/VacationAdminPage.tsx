@@ -1,3 +1,5 @@
+import { useApiList } from '@/lib/api/hooks';
+import { env } from '@/lib/env';
 import { useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, Palmtree, Plus, Send, Trash2, Undo2, Wand2 } from 'lucide-react';
@@ -48,7 +50,9 @@ function Runs() {
   const [opened, setOpened] = useState<string[]>([]);
   // Without a list API: runs created in this session, plus runs opened by ID (details unknown).
   const runs = RUN_LIST_AVAILABLE ? q.data ?? [] : [...session, ...opened.filter((id) => !session.some((r) => r.id === id)).map((id) => normalizeRun({ id }))];
-  const run = runs.find((r) => r.id === selected) ?? runs[0];
+  const active = runs.find((r) => r.id === selected) ?? runs[0];
+  const allocations = useApiList<VacationAllocation>(['vacation', 'runs', active?.id, 'allocations'], 'vacation.allocations', { enabled: env.apiMode === 'live' && !!active?.id, params: { id: active?.id ?? '' } });
+  const run = active && allocations.data ? normalizeRun({ ...active, allocations: allocations.data }) : active;
   if (q.isLoading) return <TableSkeleton rows={6} cols={4} />;
   if (q.isError && RUN_LIST_AVAILABLE) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return (
@@ -71,7 +75,7 @@ function Runs() {
           ))}
         </CardContent>
       </Card>
-      {run ? <RunDetail run={run} /> : <EmptyState title="Select a run" />}
+      {allocations.isLoading ? <TableSkeleton /> : allocations.isError ? <ErrorState error={allocations.error} onRetry={() => allocations.refetch()} /> : run ? <RunDetail run={run} /> : <EmptyState title="Select a run" />}
       <CreateRunDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={setSelected} />
     </div>
   );

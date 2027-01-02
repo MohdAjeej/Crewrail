@@ -1,3 +1,4 @@
+import { Action, ContractPanel, liveContract } from '@/features/common/ContractPanel';
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Clock, RadioTower, TrainFront, XCircle } from 'lucide-react';
@@ -43,7 +44,7 @@ function TrainBoard() {
       <DataTable columns={columns} data={rows} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} getRowId={(t) => t.id} searchable searchPlaceholder="Search trains…" exportName="train-status" caption="Train status"
         initialSort={[{ id: 'departureAt', desc: false }]} empty={<EmptyState title="No trains" compact />}
         toolbar={<FilterSelect label="Status" value={status} onChange={setStatus} options={STATUSES.map((s) => ({ value: s, label: titleCase(s) }))} />} />
-      <RegisterForm config={OPERATIONAL_EVENTS} open={!!preset} preset={preset ?? undefined} onOpenChange={(o) => !o && setPreset(null)} title="Record train event" />
+      {liveContract ? (preset && <Action id="ops.events.create" preset={{ trainId: String(preset.trainId), eventType: preset.type === 'DELAY' ? 'TRAIN_DELAY' : String(preset.type) }} onClose={() => setPreset(null)} />) : <RegisterForm config={OPERATIONAL_EVENTS} open={!!preset} preset={preset ?? undefined} onOpenChange={(o) => !o && setPreset(null)} title="Record train event" />}
     </>
   );
 }
@@ -51,6 +52,6 @@ function TrainBoard() {
 export function OperationsPage() {
   return (
     <RegisterTabs title="Operational updates" description="Record what happens on the railway and see which crews and assignments it affects." icon={<RadioTower />} base="/operations"
-      tabs={[{ slug: 'events', label: 'Events', register: OPERATIONAL_EVENTS }, { slug: 'trains', label: 'Train status', content: <TrainBoard /> }]} />
+      tabs={[liveContract ? { slug: 'events', label: 'Events', content: <ContractPanel name="events" /> } : { slug: 'events', label: 'Events', register: OPERATIONAL_EVENTS }, { slug: 'trains', label: 'Train status', content: <TrainBoard /> }]} />
   );
 }

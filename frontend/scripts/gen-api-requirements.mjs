@@ -43,13 +43,32 @@ let map = `# CrewRail — API Endpoint Mapping
 
 ${generated}
 
-The current collection covers ${avail.length} operations. Three earlier contracts remain separate. Testing below covers method and path matching. See FRONTEND_TEST_REPORT.md for test results.
+The current collection covers ${avail.length} operations. Two earlier contracts remain separate. Testing below covers method and path matching. See FRONTEND_TEST_REPORT.md for test results.
 
 - **Payload** is exact: \`contract.test.ts\` compares paths, methods and body fields with the collection.
 - **Response** is what the frontend expects. The collection has no response examples, so every shape needs confirmation.
 - ⟳ means an \`Idempotency-Key\` is sent.
 `;
+const shared = 'features/common/ContractPanel.tsx';
 const screens = {
+  'vacation.allocations': ['features/leave/pages/VacationAdminPage.tsx', 'Vacation allocations'],
+  'reports.forecast': ['features/reports/pages/StaffingForecastPage.tsx', 'Staffing forecast'],
+  'integration.batches': [shared, 'Integration batches'],
+  'integration.reconcile': [shared, 'Integration batches'],
+  'audit.verify': [shared, 'Audit log'],
+  'reports.run': [shared, 'Reports'],
+  'reports.attendanceCsv': [shared, 'Reports'],
+  'schedule.createTemplate': [shared, 'Scheduling templates'],
+  'schedule.templates': [shared, 'Scheduling templates'],
+  'schedule.generate': [shared, 'Scheduling templates'],
+  attendance: [shared, 'Attendance and corrections'],
+  mileage: [shared, 'Mileage ledger'],
+  equalization: [shared, 'Mileage equalization'],
+  ops: [shared, 'Operational events'],
+  admin: [shared, 'Notification administration'],
+  notifications: [shared, 'Delivery log'],
+  privacy: [shared, 'Privacy and records'],
+  continuity: [shared, 'Offline exports'],
   auth: ['lib/auth/session.ts', 'Sign in and session restoration'],
   employees: ['employees', 'Employee list and profile'],
   boards: ['boards', 'Crew boards and membership'],
@@ -85,7 +104,7 @@ for (const group of current.item) {
     const file = area.includes('/') ? area : 'features/' + area + '/api.ts';
     if (!readFileSync(new URL('../src/' + file, import.meta.url), 'utf8').includes(r.id)) throw new Error('Check ' + r.id + ' in ' + file);
     const status = r.id === 'auth.devLogin' ? 'Development Only' : 'Integrated but Live Verification Pending';
-    map += '| ' + [r.method, r.path, 'src/' + file, screen, esc(r.summary), status, 'Method and path matched', 'Confirm live response'].join(' | ') + ' |\n';
+    map += '| ' + [r.method, r.path, 'src/' + file, screen, esc(r.summary), status, 'Axios adapter and registry', 'Confirm live response'].join(' | ') + ' |\n';
   }
 }
 map += '\n## Request and response reference\n';
@@ -111,9 +130,6 @@ The following gaps limit workflows beyond the current contract.
 | Need | Blocks |
 |---|---|
 | List calls | Monitoring calls across sessions. Pending overrides have a separate endpoint. |
-| List and get bid cycles; open cycles for an employee | Tracking cycles; employees bidding without typing IDs |
-| List vacation runs | Reviewing and publishing a run after signing in again |
-| List personal notices and calls | Employee workspace beyond the provided self-service requests |
 | Duty/rest overview | Seeing who is near a limit without opening each employee |
 | Dashboard filters | Date, terminal, classification and board filters on dashboards |
 

@@ -1,3 +1,4 @@
+import { ContractPanel, liveContract } from '@/features/common/ContractPanel';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Bell, Eye, RotateCcw } from 'lucide-react';
@@ -24,11 +25,11 @@ export function NotificationsAdminPage() {
       <PageHeader title="Notifications" description="Templates, channels, escalation, employee notices and delivery history." icon={<Bell />} sources={['admin.templates', 'admin.notificationLog']} />
       <Tabs defaultValue="templates">
         <div className="overflow-x-auto overflow-y-hidden"><TabsList variant="line"><TabsTrigger value="templates">Templates</TabsTrigger><TabsTrigger value="channels">Channels</TabsTrigger><TabsTrigger value="escalation">Escalation</TabsTrigger><TabsTrigger value="notices">Notices</TabsTrigger><TabsTrigger value="log">Delivery log</TabsTrigger></TabsList></div>
-        <TabsContent value="templates"><Templates /></TabsContent>
+        <TabsContent value="templates">{liveContract ? <ContractPanel name="notificationTemplates" /> : <Templates />}</TabsContent>
         <TabsContent value="channels"><ChannelSettings /></TabsContent>
         <TabsContent value="escalation"><Register config={ESCALATION_RULES} /></TabsContent>
         <TabsContent value="notices"><Register config={NOTICES} /></TabsContent>
-        <TabsContent value="log"><DeliveryLog /></TabsContent>
+        <TabsContent value="log">{liveContract ? <ContractPanel name="messages" /> : <DeliveryLog />}</TabsContent>
       </Tabs>
     </div>
   );

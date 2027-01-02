@@ -25,7 +25,7 @@ function useBackendNotifications() {
   const authed = useAuthStore((s) => s.status === 'authenticated');
   const q = useQuery({
     queryKey: ['notifications'],
-    queryFn: ({ signal }) => request<AppNotification[]>('notifications.list', { signal }).then(asArray<AppNotification>),
+    queryFn: ({ signal }) => request<AppNotification[]>('notifications.list', { signal }).then(raw => asArray<AppNotification & { subject?: string; createdAt?: string }>(raw).map(n => ({ ...n, title: n.title ?? n.subject ?? '', at: n.at ?? n.createdAt ?? '', href: n.href?.startsWith('/') && !n.href.startsWith('//') ? n.href : undefined }))),
     enabled: authed,
     refetchInterval: 60_000,
   });
@@ -44,8 +44,8 @@ function useMarkBackendRead() {
   });
 }
 
-/** False while the backend has no notification feed; alerts are then derived from live data. */
-export const NOTIFICATION_FEED_AVAILABLE = endpointAvailable('notifications.list');
+/** The delivery log has no per-user read API. Keep personal alerts derived from live data until both operations exist. */
+export const NOTIFICATION_FEED_AVAILABLE = endpointAvailable('notifications.list') && endpointAvailable('notifications.markRead');
 export const useNotifications = NOTIFICATION_FEED_AVAILABLE ? useBackendNotifications : useLocalNotifications;
 export const useMarkNotificationsRead = NOTIFICATION_FEED_AVAILABLE ? useMarkBackendRead : useMarkLocalRead;
 

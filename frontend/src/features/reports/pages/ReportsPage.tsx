@@ -1,3 +1,4 @@
+import { ContractPanel } from '@/features/common/ContractPanel';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format, subDays } from 'date-fns';
@@ -27,6 +28,7 @@ export function ReportsPage() {
     <div className="space-y-6">
       <PageHeader title="Reports" description="Standard operational reports, saved custom reports and exports." icon={<FileBarChart />} sources={REPORT_SERVICE_AVAILABLE ? ['reports.run'] : undefined}
         actions={<><Button asChild variant="outline"><Link to="/reports/forecast"><TrendingUp /> Staffing forecast</Link></Button><Can permission="reports:export"><Button asChild variant="outline"><Link to="/data-exports"><Archive /> Full data export</Link></Button></Can><Can permission="reports:write"><Button asChild><Link to="/reports/builder"><PencilRuler /> Report builder</Link></Button></Can></>} />
+      <ContractPanel name="reports" />
       <section aria-labelledby="std" className="space-y-3">
         <h2 id="std" className="text-sm font-semibold">Standard reports</h2>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

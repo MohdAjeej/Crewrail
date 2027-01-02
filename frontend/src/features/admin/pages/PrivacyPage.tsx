@@ -1,3 +1,4 @@
+import { ContractPanel, liveContract } from '@/features/common/ContractPanel';
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Lock, Plus, ShieldCheck } from 'lucide-react';
@@ -19,9 +20,9 @@ export function PrivacyPage() {
       <PageHeader title="Privacy & records" description="Retention schedules, legal holds and employee privacy requests (access, correction, export, deletion)." icon={<ShieldCheck />} sources={['privacy.retention', 'privacy.requests']} />
       <Tabs defaultValue="requests">
         <TabsList variant="line"><TabsTrigger value="requests">Privacy requests</TabsTrigger><TabsTrigger value="retention">Retention</TabsTrigger><TabsTrigger value="holds">Legal holds</TabsTrigger></TabsList>
-        <TabsContent value="requests"><Requests /></TabsContent>
-        <TabsContent value="retention"><Retention /></TabsContent>
-        <TabsContent value="holds"><Holds /></TabsContent>
+        <TabsContent value="requests">{liveContract ? <ContractPanel name="requests" /> : <Requests />}</TabsContent>
+        <TabsContent value="retention">{liveContract ? <ContractPanel name="policies" /> : <Retention />}</TabsContent>
+        <TabsContent value="holds">{liveContract ? <ContractPanel name="holds" /> : <Holds />}</TabsContent>
       </Tabs>
     </div>
   );

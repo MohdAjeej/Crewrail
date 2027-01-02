@@ -4,8 +4,8 @@
 
 The frontend calls the backend **only** through the endpoint registry. An endpoint is either:
 
-- **Available** (76): in the backend's Postman collection, saved as `docs/crewrail.postman_collection.json`. See [API_ENDPOINT_MAPPING.md](API_ENDPOINT_MAPPING.md).
-- **Missing** (221): needed by a screen, but not in the collection. The frontend never calls these. The screen says "Not available yet" and its actions are disabled. See [MISSING_BACKEND_APIS.md](MISSING_BACKEND_APIS.md).
+- **Available** (122): in the backend's Postman collection, saved as `docs/crewrail.postman_collection.json`. See [API_ENDPOINT_MAPPING.md](API_ENDPOINT_MAPPING.md).
+- **Missing** (195): needed by a screen, but not in the collection. The frontend never calls these. The screen says "Not available yet" and its actions are disabled. See [MISSING_BACKEND_APIS.md](MISSING_BACKEND_APIS.md).
 
 ## Cross-cutting contract
 

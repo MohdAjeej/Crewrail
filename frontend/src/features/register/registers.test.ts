@@ -1,3 +1,4 @@
+import { operationFields } from '@/lib/api/operationBody';
 import { describe, expect, it } from 'vitest';
 import { endpoints, type EndpointId } from '@/lib/api/endpoints';
 import { PERMISSIONS, ROLE_ORDER, ROLE_PERMISSIONS } from '@/lib/auth/permissions';
@@ -31,6 +32,12 @@ describe.each(all.map((c) => [c.key, c] as const))('%s', (key, c) => {
   });
   it('documents every field in the API registry', () => {
     const request = endpoints[`${key}.create` as EndpointId].request ?? '';
+    // The mock register supports extra event metadata. The live form uses only the collection fields.
+    if (key === 'ops.events') {
+      expect(request.split(', ')).toEqual(operationFields['ops.events.create']);
+      for (const field of keys) expect(endpoints['ops.events.update'].request).toContain(field);
+      return;
+    }
     for (const f of c.fields) expect(request, f.key).toMatch(new RegExp(`\\b${f.key}\\b`));
   });
   it('can move a new record on, and uses real permissions', () => {

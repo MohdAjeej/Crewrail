@@ -72,7 +72,7 @@ export const useMyQualifications = () => useApiItem<EmployeeQualification[]>(['m
   },
 });
 export const useMyDutyRest = () => useApiItem(['me', 'duty-rest'], 'me.dutyRest', { map: normalizeDutyRest, refetchInterval: 60_000 });
-export const useMyBoard = () => useApiList<MyBoardPosition>(['me', 'board'], 'me.board', { refetchInterval: 60_000 });
+export const useMyBoard = () => useApiItem<MyBoardPosition[]>(['me', 'board'], 'me.board', { refetchInterval: 60_000, map: (raw: unknown) => raw && typeof raw === 'object' && 'boardId' in raw ? [raw as MyBoardPosition] : asArray<MyBoardPosition>(raw) });
 export const useMyCalls = () => useApiList<MyCall>(['me', 'calls'], 'me.calls', { refetchInterval: 20_000 });
 export const useMyBids = () => useApiList<MyBidCycle>(['me', 'bids'], 'me.bids', { map: (b: MyBidCycle) => ({ ...b, cycle: normalizeCycle(b.cycle as never), jobs: b.jobs ?? [], rankedJobIds: b.rankedJobIds ?? [] }) });
 export const useMyVacationPrefs = () => useApiItem<{ year: number; choices: { start: string; end: string }[] }>(['me', 'vacation'], 'me.vacationPrefs');

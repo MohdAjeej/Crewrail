@@ -1,3 +1,4 @@
+import { isMocked } from '@/lib/api/client';
 import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { addDays, format } from 'date-fns';
@@ -17,7 +18,8 @@ export function StaffingForecastPage() {
   const [range, setRange] = useState(() => ({ from: format(new Date(), 'yyyy-MM-dd'), to: format(addDays(new Date(), 28), 'yyyy-MM-dd') }));
   const [terminalId, setTerminalId] = useState('');
   const [craft, setCraft] = useState('');
-  const q = useApiList<Day>(['reports', 'forecast', range, terminalId, craft], 'reports.forecast', { query: { ...range, terminalId: terminalId || undefined, craft: craft || undefined } });
+  const mock = isMocked('reports.forecast');
+  const q = useApiList<Day>(['reports', 'forecast', range, terminalId, craft], 'reports.forecast', { enabled: !!range.from && !!range.to && range.from <= range.to, query: mock ? { ...range, terminalId: terminalId || undefined, craft: craft || undefined } : range });
   const short = q.data?.filter((d) => d.shortage > 0) ?? [];
   const columns = useMemo<ColumnDef<Day, unknown>[]>(() => [
     { accessorKey: 'date', header: 'Date', cell: ({ getValue }) => fmtDate(getValue() as string) },
@@ -30,12 +32,12 @@ export function StaffingForecastPage() {
       <PageHeader title="Staffing forecast" description="Crew required and available per day, calculated by the backend." icon={<TrendingUp />} sources={['reports.forecast']} />
       <div className="flex flex-wrap items-center gap-2">
         <DateRangePicker value={range} onChange={setRange} presets={[]} />
-        <FilterSelect label="Terminal" value={terminalId} onChange={setTerminalId} options={(terminals.data ?? []).map((t) => ({ value: t.id, label: t.name }))} />
-        <FilterSelect label="Classification" value={craft} onChange={setCraft} options={CRAFTS.map((c) => ({ value: c, label: c }))} />
+        {mock && <FilterSelect label="Terminal" value={terminalId} onChange={setTerminalId} options={(terminals.data ?? []).map((t) => ({ value: t.id, label: t.name }))} />}
+        {mock && <FilterSelect label="Classification" value={craft} onChange={setCraft} options={CRAFTS.map((c) => ({ value: c, label: c }))} />}
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <KpiCard label="Days short of crew" value={q.data ? short.length : '—'} tone={short.length ? 'danger' : 'success'} loading={q.isLoading} error={q.isError} />
-        <KpiCard label="Largest shortage" value={q.data ? Math.max(0, ...short.map((d) => d.shortage)) : '—'} loading={q.isLoading} error={q.isError} />
+        <KpiCard label="Days short of crew" value={q.data?.length ? short.length : '—'} tone={short.length ? 'danger' : 'success'} loading={q.isLoading} error={q.isError} />
+        <KpiCard label="Largest shortage" value={q.data?.length ? Math.max(0, ...short.map((d) => d.shortage)) : '—'} loading={q.isLoading} error={q.isError} />
       </div>
       <VizCard title="Required and available crew" data={q.data} x="date" series={SERIES} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} sources={['reports.forecast']} height={300}>
         <LineViz data={q.data ?? []} x="date" series={SERIES} height={300} />

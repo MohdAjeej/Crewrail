@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { endpointAvailable, request } from '@/lib/api/client';
+import { endpointAvailable, isMocked, request } from '@/lib/api/client';
 import { numberOrNull, sendOnce, useApiItem, useApiList, useApiMutation } from '@/lib/api/hooks';
 import { downloadBlob } from '@/lib/utils';
 import { hasPermission, type SessionUser } from '@/lib/auth/store';
@@ -91,7 +91,7 @@ export interface ReportResult {
 }
 
 /** False while the backend has no reporting service; reports then run in the browser on live data. */
-export const REPORT_SERVICE_AVAILABLE = endpointAvailable('reports.run');
+export const REPORT_SERVICE_AVAILABLE = isMocked('reports.run');
 /** Reports only CrewRail itself can assemble, whichever way the others run. */
 const BROWSER_ONLY = ['exceptions', 'staffing'];
 export const runsInBrowser = (dataset: string) => !REPORT_SERVICE_AVAILABLE || BROWSER_ONLY.includes(dataset);

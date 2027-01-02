@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { endpointAvailable, request } from '@/lib/api/client';
@@ -7,7 +8,7 @@ import { uuid } from '@/lib/utils';
 import { useEmployeeLookup } from '@/features/employees/names';
 import type { AttendanceRecord, EqualizationRow, MileageRecord, OvertimeRecord, PayrollEvent, PayrollExportBatch, TimeCorrection } from '@/types/domain';
 
-export const useAttendance = (date?: string) => useApiList<AttendanceRecord>(['attendance', 'records', date ?? ''], 'attendance.list', { query: { date } });
+export const useAttendance = (date = format(new Date(), 'yyyy-MM-dd')) => useApiList<AttendanceRecord>(['attendance', 'records', date ?? ''], 'attendance.list', { query: { from: date, to: date } });
 export const useMileage = () => useApiList<MileageRecord>(['attendance', 'mileage'], 'mileage.list');
 export const useOvertime = () => useApiList<OvertimeRecord>(['attendance', 'overtime'], 'overtime.list');
 export const useCorrections = () => useApiList<TimeCorrection>(['attendance', 'corrections'], 'attendance.corrections');

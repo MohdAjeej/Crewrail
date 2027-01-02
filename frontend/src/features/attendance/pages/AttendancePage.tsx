@@ -1,3 +1,4 @@
+import { ContractPanel, liveContract } from '@/features/common/ContractPanel';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -22,10 +23,10 @@ import { useSubmittedTimes, type SubmittedTime } from '../api';
 import { useAttendance, useCorrections, useDecideTime, useEqualization, useMileage, useOvertime, usePayrollBatches, usePayrollPreview } from '../api';
 import { CorrectionDialog, ManualEntryDialog } from '../components/AttendanceForms';
 
-/** The backend accepts time records but has no manual-entry, correction or list API yet. */
+
 const RECORDS_AVAILABLE = endpointAvailable('attendance.list');
-const MANUAL_AVAILABLE = endpointAvailable('attendance.manual');
-const CORRECTIONS_AVAILABLE = endpointAvailable('attendance.requestCorrection');
+const MANUAL_AVAILABLE = !liveContract && endpointAvailable('attendance.manual');
+const CORRECTIONS_AVAILABLE = !liveContract && endpointAvailable('attendance.requestCorrection');
 
 const BATCHES_AVAILABLE = endpointAvailable('payroll.batches');
 const TABS = ['worked', 'attendance', 'mileage', 'overtime', 'corrections', 'equalization', 'payroll'];
@@ -77,11 +78,11 @@ export function AttendancePage() {
           </TabsList>
         </div>
         <TabsContent value="worked"><TimeWorkedTab onRecord={() => setManualOpen(true)} /></TabsContent>
-        <TabsContent value="attendance"><AttendanceTab /></TabsContent>
-        <TabsContent value="mileage"><MileageTab /></TabsContent>
+        <TabsContent value="attendance">{liveContract ? <ContractPanel name="attendance" /> : <AttendanceTab />}</TabsContent>
+        <TabsContent value="mileage">{liveContract ? <ContractPanel name="mileage" /> : <MileageTab />}</TabsContent>
         <TabsContent value="overtime"><OvertimeTab /></TabsContent>
-        <TabsContent value="corrections"><CorrectionsTab /></TabsContent>
-        <TabsContent value="equalization"><EqualizationTab /></TabsContent>
+        <TabsContent value="corrections">{liveContract ? <ContractPanel name="corrections" /> : <CorrectionsTab />}</TabsContent>
+        <TabsContent value="equalization">{liveContract ? <ContractPanel name="equalization" /> : <EqualizationTab />}</TabsContent>
         <TabsContent value="payroll"><PayrollTab /></TabsContent>
       </Tabs>
       {MANUAL_AVAILABLE ? <ManualEntryDialog open={manualOpen} onOpenChange={setManualOpen} /> : <RecordTimeDialog open={manualOpen} onOpenChange={setManualOpen} />}

@@ -1,3 +1,4 @@
+import { endpointAvailable } from '@/lib/api/client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -44,7 +45,7 @@ export function NotificationCenter() {
   const list = useMemo(() => q.data ?? [], [q.data]);
   const unread = list.filter((n) => !n.read);
   const open = (n: AppNotification) => {
-    if (!n.read) mark.mutate([n.id]);
+    if (!n.read && (!NOTIFICATION_FEED_AVAILABLE || endpointAvailable('notifications.markRead'))) mark.mutate([n.id]);
     if (n.href) nav(n.href);
   };
   // Pop up critical alerts that appear while the user is working, not those already there at sign-in.
@@ -75,7 +76,7 @@ export function NotificationCenter() {
             <MockBadge sources={['notifications.list']} />
           </div>
           <div className="flex items-center">
-            <Button variant="ghost" size="sm" disabled={!unread.length} onClick={() => mark.mutate(unread.map((n) => n.id))}>
+            <Button variant="ghost" size="sm" disabled={!unread.length || (NOTIFICATION_FEED_AVAILABLE && !endpointAvailable('notifications.markRead'))} onClick={() => mark.mutate(unread.map((n) => n.id))}>
               <CheckCheck /> Mark all read
             </Button>
             {!NOTIFICATION_FEED_AVAILABLE && <Button variant="ghost" size="icon-sm" aria-label="Alert settings" onClick={() => setSettingsOpen(true)}><Settings2 /></Button>}

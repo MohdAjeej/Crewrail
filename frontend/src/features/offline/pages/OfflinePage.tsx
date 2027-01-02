@@ -1,3 +1,4 @@
+import { ContractPanel } from '@/features/common/ContractPanel';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CloudDownload, Printer, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -106,7 +107,8 @@ export function OfflinePage() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList variant="line" className="no-print"><TabsTrigger value="procedures">Fallback procedures</TabsTrigger><TabsTrigger value="exports">Data exports</TabsTrigger><TabsTrigger value="boards">Boards snapshot</TabsTrigger><TabsTrigger value="vacancies">Vacancies snapshot</TabsTrigger><TabsTrigger value="outage">Outage log</TabsTrigger></TabsList>
         <TabsContent value="procedures"><Procedures draft={outage.draft} onChange={outage.change} onOpenLog={() => setTab('outage')} /></TabsContent>
-        <TabsContent value="exports"><ContinuityExport /></TabsContent>
+        <TabsContent value="exports"><ContinuityExport />
+      <ContractPanel name="snapshots" /></TabsContent>
         <TabsContent value="boards">
           {!enabled ? <EmptyState icon={<WifiOff />} title="Snapshots disabled" description="This deployment does not store operational data on devices." /> : !boards ? <EmptyState title="No snapshot on this device" description={online ? 'Capture a snapshot while online.' : 'No snapshot was captured before the outage.'} /> : (
             <div className="space-y-4">
